@@ -1,3 +1,4 @@
+# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 46bbfbd0cb968e67f3f82c6120d7b6eca4ed4c01bca0b38b48f494e2679f7e57
 # Beispiel-Dashboard-Karte für fritzbox_anrufe (Custom Card, ab Version 1.0.1)
 # =============================================================================
 #
@@ -68,3 +69,11 @@ show_device: true
 show_duration: true
 show_date: true
 show_vip: true
+# Neu in 1.7.0 (alles optional, Standard aus):
+# show_filter_bar: true            # Leiste mit "Eigene Rufnummer" und Sortierung
+# own_number_multiselect: true     # mehrere eigene Rufnummern gleichzeitig wählen
+# show_search: true                # Suchfeld (Name/Nummer)
+# show_grouping: true              # Gruppierung nach Name/Nummer wählbar
+# default_group: name              # none | name | number
+# link_numbers: true               # Rufnummern als tel:-Link
+# title: ""                        # leerer Titel = keine Kopfzeile

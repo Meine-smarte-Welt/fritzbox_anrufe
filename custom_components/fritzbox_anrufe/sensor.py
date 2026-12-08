@@ -1,4 +1,4 @@
-# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 2e048f7708b1d98c204cc84509e34dcd3c66b2e2bd20b4e412eb09c2d9eb8fc9
+# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 59538318c0b3f0927bbc52c8acfa81aa4bd1b4df20f38d351c35219dbb57e2f5
 """Sensor to monitor incoming/outgoing phone calls on a Fritz!Box router."""
 
 from collections.abc import Mapping
@@ -30,6 +30,7 @@ from .base import Contact, FritzBoxPhonebook, build_device_info
 from .call_log import FritzCallLogCoordinator
 from .call_stats import build_stats
 from .const import (
+    UNKNOWN_NAME,
     ATTR_PREFIXES,
     CALL_MEDIA_URL_BASE,
     CALL_OUTCOME_NOT_CONNECTED,
@@ -506,6 +507,7 @@ class FritzBoxCallListSensor(CoordinatorEntity[FritzCallLogCoordinator], SensorE
         if external_number:
             contact = self._fritzbox_phonebook.get_contact(external_number)
 
+        rev_name = getattr(call, "rev_name", None)
         duration = call.duration
         # "outcome" and "tam_message" are set by
         # FritzCallLogCoordinator._fetch_calls() (see
@@ -528,7 +530,10 @@ class FritzBoxCallListSensor(CoordinatorEntity[FritzCallLogCoordinator], SensorE
         return {
             "type": self._call_type,
             "date": call.date.isoformat() if isinstance(call.date, datetime) else None,
-            "name": call.Name or (contact.name if contact else None),
+            "name": call.Name
+            or (contact.name if contact and contact.name != UNKNOWN_NAME else None)
+            or rev_name
+            or (contact.name if contact else None),
             "number": external_number or None,
             "own_number": own_number or None,
             "device": call.Device or None,
@@ -538,6 +543,12 @@ class FritzBoxCallListSensor(CoordinatorEntity[FritzCallLogCoordinator], SensorE
             "media_url": media_url,
             # Seit v1.0.6b1 - siehe call_log.py:_fetch_calls/spam.py.
             "spam": bool(getattr(call, "spam", False)),
+            # Seit v1.7.0: Name stammt aus der optionalen Rückwärtssuche.
+            "reverse_lookup": bool(
+                rev_name
+                and not call.Name
+                and not (contact and contact.name != UNKNOWN_NAME)
+            ),
         }
 
 

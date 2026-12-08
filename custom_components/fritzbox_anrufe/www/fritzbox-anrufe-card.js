@@ -1,4 +1,4 @@
-// SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): b65125ded927ca5177afffeae7ffe9fe40742cea7296afc889b7addfd4034e00
+// SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 3e6997f67b2b4f76a0a6ef462f26434cfe37484a65113201d2d48cf45b602299
 /**
  * fritzbox-anrufe-card
  * ---------------------
@@ -648,6 +648,16 @@ const CONFIG_DEFAULTS = {
   // name_asc/name_desc), sonst Fallback auf DEFAULT_SORT.
   default_own_number: "",
   default_sort: DEFAULT_SORT,
+  // Neu in v1.7.0 (alles standardmäßig AUS, bestehende Karten ändern sich
+  // nicht): own_number_multiselect = Mehrfachauswahl bei "Eigene Rufnummer";
+  // show_search = Suchfeld (Name/Nummer); show_grouping = Gruppierung nach
+  // Name/Nummer wählbar, default_group = Vorauswahl (none/name/number);
+  // link_numbers = Rufnummern als tel:-Link (Softphone/Handy).
+  own_number_multiselect: false,
+  show_search: false,
+  show_grouping: false,
+  default_group: "none",
+  link_numbers: false,
   // Zoomfaktor der Karte (seit v1.5.0) - skaliert den gesamten Karteninhalt
   // per CSS `zoom`, praktisch für kleine Schrift auf einem iPad-Wandpanel.
   // 1 = normal; bleibt über Tab-Wechsel erhalten (im Gegensatz zu einem per
@@ -787,7 +797,7 @@ function escapeHtml(value) {
 // v1.6.0 existierten (Anrufliste, Anrufbeantworter, Telefoniegeräte), sind noch
 // deutsch hartkodiert und werden schrittweise umgestellt - siehe README
 // "Bekannte Einschränkungen".
-const CARD_VERSION = "1.6.1";
+const CARD_VERSION = "1.7.0";
 
 const I18N = {
   de: {
@@ -870,6 +880,18 @@ const I18N = {
     nc_sev_info: "Info",
     nc_sev_ok: "OK",
     nc_ro: "Nur Anzeige (read_only).",
+    f_own: "Eigene Rufnummer",
+    f_all: "Alle",
+    f_selected: "{n} gewählt",
+    f_search_ph: "Name oder Nummer suchen",
+    f_search: "Suche",
+    f_group: "Gruppierung",
+    f_group_none: "Keine",
+    f_group_name: "Nach Name",
+    f_group_number: "Nach Nummer",
+    f_no_hits: "Keine Treffer.",
+    f_calls_n: "{n} Anrufe",
+    f_rev: "Name aus der Rückwärtssuche",
     defl_none: "Die FRITZ!Box meldet keine Rufumleitungen.",
     defl_confirm_on: "Wirklich einschalten?",
     defl_confirm_off: "Wirklich ausschalten?",
@@ -992,6 +1014,18 @@ const I18N = {
     nc_sev_info: "Info",
     nc_sev_ok: "OK",
     nc_ro: "Display only (read_only).",
+    f_own: "Own number",
+    f_all: "All",
+    f_selected: "{n} selected",
+    f_search_ph: "Search name or number",
+    f_search: "Search",
+    f_group: "Grouping",
+    f_group_none: "None",
+    f_group_name: "By name",
+    f_group_number: "By number",
+    f_no_hits: "No results.",
+    f_calls_n: "{n} calls",
+    f_rev: "Name from reverse lookup",
     defl_none: "The FRITZ!Box reports no call forwarding rules.",
     defl_confirm_on: "Really switch on?",
     defl_confirm_off: "Really switch off?",
@@ -1114,6 +1148,18 @@ const I18N = {
     nc_sev_info: "Info",
     nc_sev_ok: "OK",
     nc_ro: "Alleen weergave (read_only).",
+    f_own: "Eigen nummer",
+    f_all: "Alle",
+    f_selected: "{n} gekozen",
+    f_search_ph: "Naam of nummer zoeken",
+    f_search: "Zoeken",
+    f_group: "Groepering",
+    f_group_none: "Geen",
+    f_group_name: "Op naam",
+    f_group_number: "Op nummer",
+    f_no_hits: "Geen resultaten.",
+    f_calls_n: "{n} gesprekken",
+    f_rev: "Naam uit omgekeerd zoeken",
     defl_none: "De FRITZ!Box meldt geen doorschakelregels.",
     defl_confirm_on: "Echt inschakelen?",
     defl_confirm_off: "Echt uitschakelen?",
@@ -1896,6 +1942,262 @@ async function playCallRecording(hass, rowEl, onObjectUrlCreated, onEnded) {
 // fritzbox-anrufe-card
 // -----------------------------------------------------------------------
 
+/* Rückmeldeknöpfe für die Karten von „Meine smarte Welt“ (4.5.1).
+   mswMarke({art: 'experimentell'|'neu', projekt, version, funktion, hass}) liefert Badge, grünen Haken und rotes Kreuz.
+   mswEinstellungen({projekt, version, hass}) liefert „Rückmeldung“, „Wunsch“ und den Bereich „Meine smarte Welt“.
+   Kreuz, Rückmeldung und Wunsch öffnen feedback.meinesmartewelt.de in einem Fenster, mit Bildern und Ticket-Hinweis.
+   Die Seite wird erst nach einem Klick geladen, gesendet wird erst mit „Absenden“.
+   Aus msw-rueckmeldung.js über FRITZ!Box Netzwerk übernommen (mit Niederländisch und „Unterstützen“),
+   Hover-/Antipp-Verhalten nach Vorlage 14 (4.6.0). */
+const MSW_ZIEL = 'https://feedback.meinesmartewelt.de/';
+const MSW_TICKETS = 'https://meinesmartewelt.de/meine-tickets';
+const MSW_UNTERSTUETZEN = 'https://meinesmartewelt.de/linktree';
+// Symbole aus Home Assistant (Material Design Icons). Für TikTok gibt es dort keines, deshalb die Note.
+const MSW_KANAELE = [
+  ['YouTube', 'mdi:youtube', 'https://www.youtube.com/@meinesmartewelt?sub_confirmation=1'],
+  ['Facebook', 'mdi:facebook', 'https://www.facebook.com/meinesmartewelt'],
+  ['Instagram', 'mdi:instagram', 'https://www.instagram.com/meinesmartewelt'],
+  ['TikTok', 'mdi:music-note', 'https://www.tiktok.com/@meinesmartewelt'],
+  ['GitHub', 'mdi:github', 'https://github.com/meine-smarte-welt'],
+  ['Blog', 'mdi:web', 'https://meinesmartewelt.de']];
+const MSW_TEXTE = {
+  de: {neu: 'Neu', experimentell: 'Experimentell', ok: 'Funktioniert bei mir', fehler: 'Fehler melden',
+    okTitel: 'Funktion als getestet melden?', fehlerTitel: 'Fehler melden', wunschTitel: 'Dein Wunsch', meldungTitel: 'Deine Rückmeldung',
+    gesendet: 'Das wird an meinesmartewelt.de gesendet:',
+    senden: 'Senden', abbrechen: 'Abbrechen', schliessen: 'Schließen', danke: 'Danke, angekommen.',
+    weg: 'Senden nicht möglich.', formular: 'Im Browser öffnen', rueck: 'Rückmeldung geben', wunsch: 'Wunsch vorschlagen',
+    hilfe: 'Individuelle Hilfe: meine Tickets', folgen: 'Folgen unterstützt meine Arbeit.', unterstuetzen: 'Unterstützen',
+    liste: 'Experimentelle Funktionen', bitte: 'Mit der Maus über „Experimentell“ fahren (am Handy antippen): ✓ funktioniert, ✕ Fehler.',
+    keine: 'Aktuell gibt es keine experimentellen Funktionen.', gegeben: 'Rückmeldung gegeben'},
+  en: {neu: 'New', experimentell: 'Experimental', ok: 'Works for me', fehler: 'Report a problem',
+    okTitel: 'Report this feature as tested?', fehlerTitel: 'What happened?', wunschTitel: 'Your wish', meldungTitel: 'Your feedback',
+    gesendet: 'This will be sent to meinesmartewelt.de:',
+    senden: 'Send', abbrechen: 'Cancel', schliessen: 'Close', danke: 'Thank you, received.',
+    weg: 'Could not send.', formular: 'Open in browser', rueck: 'Give feedback', wunsch: 'Request a feature',
+    hilfe: 'Individual help: my tickets', folgen: 'Following supports my work.', unterstuetzen: 'Support',
+    liste: 'Experimental features', bitte: 'Hover over “Experimental” (tap on a phone): ✓ works, ✕ problem.',
+    keine: 'There are no experimental features at the moment.', gegeben: 'feedback sent'},
+  nl: {neu: 'Nieuw', experimentell: 'Experimenteel', ok: 'Werkt bij mij', fehler: 'Probleem melden',
+    okTitel: 'Functie als getest melden?', fehlerTitel: 'Probleem melden', wunschTitel: 'Jouw wens', meldungTitel: 'Jouw feedback',
+    gesendet: 'Dit wordt naar meinesmartewelt.de gestuurd:',
+    senden: 'Versturen', abbrechen: 'Annuleren', schliessen: 'Sluiten', danke: 'Bedankt, ontvangen.',
+    weg: 'Versturen niet mogelijk.', formular: 'In browser openen', rueck: 'Feedback geven', wunsch: 'Wens voorstellen',
+    hilfe: 'Persoonlijke hulp: mijn tickets', folgen: 'Volgen steunt mijn werk.', unterstuetzen: 'Steunen',
+    liste: 'Experimentele functies', bitte: 'Ga met de muis over “Experimenteel” (tik op je telefoon): ✓ werkt, ✕ probleem.',
+    keine: 'Er zijn nu geen experimentele functies.', gegeben: 'feedback gegeven'}};
+const mswText = hass => MSW_TEXTE[['de', 'nl'].find(l => String(hass?.language || '').startsWith(l)) || 'en'];
+
+const MSW_STIL = `
+.msw-marke{display:inline-flex;position:relative;align-items:center;justify-content:center;min-width:96px;min-height:24px;white-space:nowrap}
+.msw-badge{font-size:11px;font-weight:700;border-radius:99px;padding:1px 8px;background:#ed8c2a;color:#1a231c}
+.msw-badge.neu{background:#3b6642;color:#fff}
+.msw-knopf{width:24px;height:24px;border-radius:50%;border:1px solid currentColor;background:transparent;cursor:pointer;font-weight:700;line-height:1;padding:0}
+.msw-knopf.ja{color:var(--success-color,#2e7d32);left:calc(50% - 28px)}.msw-knopf.nein{color:var(--error-color,#c62828);left:calc(50% + 4px)}
+.msw-marke>.msw-badge{cursor:pointer}
+.msw-marke>.msw-knopf{position:absolute;top:0;visibility:hidden}
+.msw-marke.offen>.msw-knopf,.msw-marke:has(>:focus-visible)>.msw-knopf{visibility:visible}
+.msw-marke.offen>.msw-badge,.msw-marke:has(>.msw-knopf:focus-visible)>.msw-badge{opacity:0}
+@media (hover:hover) and (pointer:fine){.msw-marke:hover>.msw-knopf{visibility:visible}.msw-marke:hover>.msw-badge{opacity:0;pointer-events:none}}
+.msw-liste{margin-top:12px;border:1px solid var(--divider-color,#ccc);border-radius:8px;padding:8px 12px;flex-basis:100%}
+.msw-liste summary{cursor:pointer;font-weight:700}
+.msw-liste h4{margin:12px 0 2px}
+.msw-zeile{display:flex;align-items:center;gap:8px;padding:4px 0}
+.msw-zeile>span:first-child{flex:1 1 0;min-width:0;overflow-wrap:anywhere}
+.msw-zeile small{opacity:.6}
+.msw-dialog{border:0;border-radius:12px;padding:20px;width:min(420px,92vw);background:var(--card-background-color,#fff);color:var(--primary-text-color,#212121);white-space:normal;font-weight:400}
+.msw-dialog::backdrop{background:rgba(0,0,0,.5)}
+.msw-fenster{box-sizing:border-box;width:min(660px,96vw);max-width:96vw;padding:12px}
+.msw-fenster iframe{display:block;width:100%;height:min(72vh,820px);border:1px solid var(--divider-color,#ccc);border-radius:8px;background:#fff}
+.msw-kopf{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;font-weight:700}
+.msw-welt{margin-top:12px;border:1px solid var(--divider-color,#ccc);border-radius:8px;padding:8px 12px;flex-basis:100%}
+.msw-welt summary{cursor:pointer;font-weight:700}
+.msw-welt p{margin:8px 0 0}
+.msw-welt a{display:inline-flex;align-items:center;gap:6px}
+.msw-welt ha-icon{--mdc-icon-size:20px}
+.msw-dialog pre{white-space:pre-wrap;font-size:12px;opacity:.8}
+.msw-reihe{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.msw-reihe>button,.msw-reihe>a{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--divider-color,#ccc);background:transparent;color:inherit;cursor:pointer;text-decoration:none}
+.msw-reihe>button.haupt{background:#3b6642;border-color:#3b6642;color:#fff}`;
+
+function mswEl(tag, attrs, ...kinder) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) k.startsWith('on') ? el.addEventListener(k.slice(2), v) : el.setAttribute(k, v);
+  el.append(...kinder.filter(x => x !== null && x !== undefined && x !== false));
+  return el;
+}
+
+const mswUmgebung = hass => hass?.config?.version ? 'Home Assistant ' + hass.config.version : '';
+const mswLink = (ziel, ...inhalt) => mswEl('a', {href: ziel, target: '_blank', rel: 'noopener noreferrer'}, ...inhalt);
+const mswSymbol = name => mswEl('ha-icon', {icon: name, 'aria-hidden': 'true'});
+
+function mswZeigen(huelle, dialog) {
+  dialog.addEventListener('cancel', () => setTimeout(() => dialog.remove()));
+  // Klicks und Tasten bleiben im Fenster, damit Akkordeons darunter nicht umschalten.
+  for (const name of ['click', 'keydown']) dialog.addEventListener(name, e => e.stopPropagation());
+  huelle.append(dialog);
+  dialog.showModal();
+}
+
+/* Adresse der Feedback-Seite mit vorausgefüllten Feldern. */
+function mswAdresse(info, art) {
+  const de = String(info.hass?.language || '').startsWith('de');
+  return MSW_ZIEL + '?' + new URLSearchParams({popup: '1', lang: de ? 'de' : 'en', art, projekt: info.projekt,
+    version: info.version || '', funktion: info.funktion || '', umgebung: mswUmgebung(info.hass), quelle: 'karte'});
+}
+
+/* Rotes Kreuz, Rückmeldung und Wunsch: die Seite selbst in einem Fenster. */
+function mswFenster(huelle, info, art) {
+  const t = mswText(info.hass), adresse = mswAdresse(info, art);
+  const dialog = mswEl('dialog', {class: 'msw-dialog msw-fenster', 'aria-label': t[art + 'Titel']});
+  const zu = () => { dialog.close(); dialog.remove(); };
+  // 0.11: Die Seite läuft ohne Skripte; erst das Absenden lädt den Rahmen ein zweites Mal.
+  let ladungen = 0;
+  dialog.addEventListener('close', () => info.onClosed?.());
+  dialog.append(
+    mswEl('div', {class: 'msw-kopf'}, mswEl('span', {}, t[art + 'Titel']),
+      mswEl('div', {class: 'msw-reihe', style: 'margin:0'}, mswEl('button', {type: 'button', onclick: zu}, t.schliessen))),
+    mswEl('iframe', {src: adresse, title: t[art + 'Titel'], referrerpolicy: 'no-referrer',
+      sandbox: 'allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox'}),
+    mswEl('div', {class: 'msw-reihe'}, mswLink(adresse, t.formular), mswLink(MSW_TICKETS, t.hilfe)));
+  dialog.querySelector('iframe').addEventListener('load', () => {
+    if (art === 'fehler' && ++ladungen === 2) info.onSent?.(info.funktion);
+  });
+  mswZeigen(huelle, dialog);
+}
+
+/* Grüner Haken: kurze Rückfrage, was gesendet wird. */
+function mswBestaetigen(huelle, info) {
+  const t = mswText(info.hass);
+  const daten = {art: 'ok', projekt: info.projekt, version: info.version || '', funktion: info.funktion || '',
+    umgebung: mswUmgebung(info.hass), quelle: 'karte'};
+  const meldung = mswEl('p', {role: 'status'});
+  const dialog = mswEl('dialog', {class: 'msw-dialog'});
+  const zu = () => { dialog.close(); dialog.remove(); };
+  dialog.addEventListener('close', () => info.onClosed?.());
+  const senden = mswEl('button', {type: 'button', class: 'haupt', onclick: async () => {
+    senden.disabled = true;
+    try {
+      const r = await fetch(MSW_ZIEL, {method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({...daten, text: ''}), credentials: 'omit', referrerPolicy: 'no-referrer'});
+      if (!r.ok) throw new Error(String(r.status));
+      info.onSent?.(info.funktion);
+      meldung.textContent = t.danke; senden.remove(); setTimeout(zu, 1500);
+    } catch (e) {
+      senden.disabled = false;
+      meldung.replaceChildren(t.weg + ' ', mswLink(mswAdresse(info, 'ok'), t.formular));
+    }
+  }}, t.senden);
+  const angaben = [daten.projekt, daten.version, daten.funktion, daten.umgebung].filter(Boolean).join('\n');
+  dialog.append(mswEl('h3', {}, t.okTitel), mswEl('p', {}, t.gesendet), mswEl('pre', {}, angaben), meldung,
+    mswEl('div', {class: 'msw-reihe'}, senden, mswEl('button', {type: 'button', onclick: zu}, t.abbrechen)));
+  mswZeigen(huelle, dialog);
+}
+
+function mswKnopf(huelle, info, art, klasse, zeichen, titel) {
+  return mswEl('button', {type: 'button', class: klasse, title: titel, 'aria-label': titel,
+    onclick: e => { e.stopPropagation(); e.preventDefault(); (art === 'ok' ? mswBestaetigen : mswFenster)(huelle, info, art); }}, zeichen);
+}
+
+function mswMarke(info) {
+  const t = mswText(info.hass), art = info.art === 'neu' ? 'neu' : 'experimentell';
+  const huelle = mswEl('span', {class: 'msw-marke'}, mswEl('style', {}, MSW_STIL), mswEl('span', {class: 'msw-badge ' + art}, t[art]));
+  huelle.append(mswKnopf(huelle, info, 'ok', 'msw-knopf ja', '✓', t.ok), mswKnopf(huelle, info, 'fehler', 'msw-knopf nein', '✕', t.fehler));
+  mswAufklappen(huelle);
+  return huelle;
+}
+
+/* Bereich „Meine smarte Welt“ für den Einstellungsbereich. */
+function mswKanal(info) {
+  const t = mswText(info.hass);
+  const bereich = mswEl('details', {class: 'msw-welt', open: ''}, mswEl('summary', {}, 'Meine smarte Welt'),
+    mswEl('p', {}, t.folgen),
+    mswEl('div', {class: 'msw-reihe'}, ...MSW_KANAELE.map(([name, symbol, ziel]) => mswLink(ziel, mswSymbol(symbol), name))),
+    mswEl('div', {class: 'msw-reihe'}, mswLink(MSW_TICKETS, mswSymbol('mdi:lifebuoy'), t.hilfe),
+      mswLink(MSW_UNTERSTUETZEN, mswSymbol('mdi:heart-outline'), t.unterstuetzen)));
+  bereich.addEventListener('click', e => e.stopPropagation());
+  return bereich;
+}
+
+function mswEinstellungen(info) {
+  const t = mswText(info.hass);
+  const huelle = mswEl('div', {class: 'msw-reihe'}, mswEl('style', {}, MSW_STIL));
+  huelle.append(mswKnopf(huelle, info, 'meldung', '', t.rueck, t.rueck), mswKnopf(huelle, info, 'wunsch', '', t.wunsch, t.wunsch), mswKanal(info));
+  return huelle;
+}
+
+/* Antippen und Tastatur: Aus dem Badge werden Haken und Kreuz (Vorlage 14). */
+function mswAufklappen(huelle) {
+  const badge = huelle.querySelector('.msw-badge');
+  badge.setAttribute('role', 'button');
+  badge.setAttribute('tabindex', '0');
+  const auf = e => {
+    if (e.target.closest('.msw-knopf, dialog')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    huelle.getRootNode().querySelectorAll('.msw-marke.offen').forEach(x => x.classList.remove('offen'));
+    huelle.classList.add('offen');
+  };
+  huelle.addEventListener('click', auf);
+  huelle.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') auf(e); });
+  huelle.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') huelle.classList.remove('offen'); });
+}
+
+/** Ablage „Rückmeldung gegeben“ in den Home-Assistant-Benutzerdaten (je Benutzer, alle Geräte). */
+const MSW_GEGEBEN_KEY = "fritzbox_anrufe_feedback";
+
+/** Experimentelle Funktionen - Schlüssel wie EXPERIMENTAL_FEATURES in const.py. */
+const MSW_GRUPPEN = {
+  calls: { de: "Anrufliste", en: "Call list", nl: "Oproeplijst" },
+  tam: { de: "Anrufbeantworter", en: "Answering machine", nl: "Antwoordapparaat" },
+  box: { de: "Einstellungen und FRITZ!Box", en: "Settings and FRITZ!Box", nl: "Instellingen en FRITZ!Box" },
+};
+const EXPERIMENTAL = [
+  ["reverse_lookup", "calls", "1.7.0", "Rückwärtssuche (online)", "Reverse lookup (online)", "Omgekeerd zoeken (online)"],
+  ["delete_call_list", "calls", "1.7.0", "Anrufliste löschen (Aktion)", "Delete call list (action)", "Oproeplijst wissen (actie)"],
+  ["tel_links", "calls", "1.7.0", "Rufnummern als tel:-Link", "Numbers as tel: links", "Nummers als tel:-link"],
+  ["search_grouping", "calls", "1.7.0", "Suche und Gruppierung", "Search and grouping", "Zoeken en groeperen"],
+  ["own_multiselect", "calls", "1.7.0", "Mehrfachauswahl eigene Rufnummer", "Multi-select own number", "Meervoudige keuze eigen nummer"],
+  ["statistics", "calls", "1.6.0", "Anrufstatistik", "Call statistics", "Oproepstatistieken"],
+  ["tam_delete", "tam", "1.0.5", "Nachricht löschen", "Delete message", "Bericht wissen"],
+  ["tam_switch", "tam", "1.1.0", "Anrufbeantworter ein/aus", "Answering machine on/off", "Antwoordapparaat aan/uit"],
+  ["tam_event", "tam", "1.1.0", "Ereignis bei neuer Nachricht", "New message event", "Gebeurtenis bij nieuw bericht"],
+  ["multi_tam", "tam", "1.1.1", "Anrufbeantworter 2 bis 5", "Answering machines 2 to 5", "Antwoordapparaten 2 t/m 5"],
+  ["settings_devices", "box", "1.3.0", "Telefoniegeräte und Telefonbuch", "Phones and phone book", "Telefoons en telefoonboek"],
+  ["numbers", "box", "1.6.0", "Rufnummern und interne Nummern", "Numbers and internal numbers", "Nummers en interne nummers"],
+  ["alarm_toggle", "box", "1.6.0", "Weckruf ein/aus", "Wake-up call on/off", "Wekoproep aan/uit"],
+  ["alarm_edit", "box", "1.6.0", "Weckruf bearbeiten", "Edit wake-up call", "Wekoproep bewerken"],
+  ["forwarding", "box", "1.6.0", "Rufumleitungen", "Call forwarding", "Doorschakelen"],
+  ["update_check", "box", "1.6.0", "Versionsprüfung", "Update check", "Versiecontrole"],
+  ["notification_center", "box", "1.6.1", "Notification Center", "Notification Center", "Notification Center"],
+].map(([key, gruppe, since, de, en, nl]) => ({ key, gruppe, since, label: { de, en, nl } }));
+
+const mswSprache = hass => ['de', 'nl'].find(l => String(hass?.language || '').startsWith(l)) || 'en';
+
+/* Liste aller experimentellen Funktionen für den Einstellungsbereich. */
+function mswExperimentell(info, gegeben) {
+  const t = mswText(info.hass), l = mswSprache(info.hass);
+  const bereich = mswEl('details', {class: 'msw-liste', open: ''}, mswEl('style', {}, MSW_STIL),
+    mswEl('summary', {}, t.liste + ' (' + EXPERIMENTAL.length + ')'), mswEl('p', {}, EXPERIMENTAL.length ? t.bitte : t.keine));
+  for (const [gruppe, namen] of Object.entries(MSW_GRUPPEN)) {
+    bereich.append(mswEl('h4', {}, namen[l]));
+    for (const f of EXPERIMENTAL.filter(x => x.gruppe === gruppe)) {
+      bereich.append(mswEl('div', {class: 'msw-zeile'},
+        mswEl('span', {}, f.label[l], mswEl('small', {}, ' ' + f.since + (gegeben.has(f.key) ? ' · ' + t.gegeben : ''))),
+        mswMarke({...info, art: 'experimentell', funktion: f.key})));
+    }
+  }
+  bereich.addEventListener('click', e => e.stopPropagation());
+  return bereich;
+}
+
+/** Platzhalter für ein Zeichen direkt an der Bedienstelle. */
+function mswPlatz(...keys) {
+  return keys.map(key => {
+    const f = EXPERIMENTAL.find(x => x.key === key);
+    return f ? `<div class="msw-platz" data-msw="${key}"></div>` : "";
+  }).join("");
+}
+
 class FritzboxAnrufeCard extends HTMLElement {
   constructor() {
     super();
@@ -1905,7 +2207,11 @@ class FritzboxAnrufeCard extends HTMLElement {
     // UI-Laufzeitstatus, nicht Teil der Kartenkonfiguration, genau wie
     // _activeFilter oben: geht bei jedem Neuladen bzw. jeder Config-Änderung
     // verloren (siehe setConfig()).
-    this._filterOwnNumber = "";
+    this._filterOwnNumbers = [];
+    this._ownMenuOpen = false;
+    this._searchQuery = "";
+    this._groupBy = "none";
+    this._groupOpen = {};
     this._sortBy = DEFAULT_SORT;
     // Papierkorb-Bestätigung (seit v1.0.5b3, EXPERIMENTELL) - reiner
     // UI-Laufzeitstatus, genau wie _activeFilter/_filterOwnNumber/_sortBy:
@@ -1939,6 +2245,81 @@ class FritzboxAnrufeCard extends HTMLElement {
     this._config = null;
     this._objectUrls = [];
     this._lastSignature = null;
+    this._fbGiven = null;
+  }
+
+  /** Funktionen, zu denen in dieser Version schon eine Rückmeldung gesendet wurde. */
+  _fbRead() {
+    if (!this._hass || !this._hass.callWS) return Promise.resolve([]);
+    return this._hass.callWS({ type: "frontend/get_user_data", key: MSW_GEGEBEN_KEY }).then((r) => {
+      const v = r && r.value;
+      return v && v.version === CARD_VERSION && Array.isArray(v.keys) ? v.keys : [];
+    });
+  }
+
+  _fbLoad() {
+    if (this._fbGiven || !this._hass) return;
+    this._fbGiven = new Set();
+    this._fbRead()
+      .then((keys) => {
+        if (!keys.length) return;
+        keys.forEach((k) => this._fbGiven.add(k));
+        if (!this._mswOpen() && !this._hasActiveMediaPlayback()) this._render();
+      })
+      .catch(() => {});
+  }
+
+  _fbSent(key) {
+    if (!key) return;
+    this._fbGiven = this._fbGiven || new Set();
+    this._fbGiven.add(key);
+    this._fbRead()
+      .catch(() => [])
+      .then((keys) => {
+        keys.forEach((k) => this._fbGiven.add(k));
+        if (!this._hass || !this._hass.callWS) return null;
+        return this._hass.callWS({
+          type: "frontend/set_user_data",
+          key: MSW_GEGEBEN_KEY,
+          value: { version: CARD_VERSION, keys: [...this._fbGiven] },
+        });
+      })
+      .catch(() => {});
+  }
+
+  _mswOpen() {
+    return Boolean(this.shadowRoot && this.shadowRoot.querySelector("dialog.msw-dialog[open]"));
+  }
+
+  /** Füllt die Platzhalter data-msw und den Einstellungsbereich. */
+  _mountMsw() {
+    const given = this._fbGiven || new Set();
+    const base = {
+      projekt: "fritzbox_anrufe",
+      version: CARD_VERSION,
+      hass: this._hass,
+      onSent: (key) => this._fbSent(key),
+      onClosed: () => {
+        if (!this._mswOpen()) this._render();
+      },
+    };
+    this.shadowRoot.querySelectorAll("[data-msw]").forEach((el) => {
+      const key = el.dataset.msw;
+      if (given.has(key)) {
+        el.remove();
+        return;
+      }
+      const f = EXPERIMENTAL.find((x) => x.key === key);
+      el.append(
+        mswEl("small", {}, f.label[mswSprache(this._hass)]),
+        mswMarke({ ...base, art: "experimentell", funktion: key })
+      );
+    });
+    this.shadowRoot.querySelectorAll("[data-msw-settings]").forEach((el) => {
+      const buttons = mswEinstellungen(base);
+      buttons.insertBefore(mswExperimentell(base, given), buttons.querySelector(".msw-welt"));
+      el.append(buttons);
+    });
   }
 
   setConfig(config) {
@@ -1957,7 +2338,16 @@ class FritzboxAnrufeCard extends HTMLElement {
     // Vorauswahl über Reloads/Tab-Wechsel erhalten. Ein manuelles Umstellen in
     // der Filterleiste überschreibt dies nur zur Laufzeit (bis zum nächsten
     // Reload / zur nächsten Config-Änderung), exakt wie bisher.
-    this._filterOwnNumber = this._config.default_own_number || "";
+    this._filterOwnNumbers = String(this._config.default_own_number || "")
+      .split(",")
+      .map((x) => x.trim())
+      .filter(Boolean);
+    this._ownMenuOpen = false;
+    this._searchQuery = "";
+    this._groupBy = ["name", "number"].includes(this._config.default_group)
+      ? this._config.default_group
+      : "none";
+    this._groupOpen = {};
     this._sortBy = SORT_OPTIONS.some((o) => o.value === this._config.default_sort)
       ? this._config.default_sort
       : DEFAULT_SORT;
@@ -1984,6 +2374,9 @@ class FritzboxAnrufeCard extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
     if (!this._config) return;
+    this._fbLoad();
+    // Nicht neu zeichnen, solange ein Rückmeldefenster offen ist.
+    if (this._mswOpen()) return;
     // Lovelace pushes a new `hass` object on *every* state change anywhere
     // in Home Assistant, not just for this card's own entities. Rebuilding
     // the whole DOM on each of those would kill any Anrufbeantworter
@@ -2206,7 +2599,7 @@ class FritzboxAnrufeCard extends HTMLElement {
         return s ? `${id}:${s.state}:${s.last_updated}` : `${id}:_`;
       })
       .join("|");
-    return `${statePart}|filter:${this._activeFilter}|own:${this._filterOwnNumber}|sort:${this._sortBy}`;
+    return `${statePart}|filter:${this._activeFilter}|own:${this._filterOwnNumbers.join(",")}|sort:${this._sortBy}|q:${this._searchQuery}|grp:${this._groupBy}`;
   }
 
   _callsFor(callType) {
@@ -2223,18 +2616,69 @@ class FritzboxAnrufeCard extends HTMLElement {
   // angezeigt wird. Nicht für Anrufbeantworter-Nachrichten: TamMessage
   // (fritzconnection) hat kein own-number-Feld, siehe Moduldoku oben.
   _availableOwnNumbers() {
-    const set = new Set();
+    // Nummern aus den Anrufen UND die eigenen Rufnummern der FRITZ!Box aus dem
+    // Einstellungen-Sensor (seit v1.7.0): sonst fehlt eine Nummer, zu der im
+    // gerade geladenen Fenster noch kein Anruf vorliegt (z. B. die vierte).
+    const options = new Map();
     this._enabledCallTypes().forEach((type) => {
       this._callsFor(type).forEach((call) => {
-        if (call.own_number) set.add(call.own_number);
+        if (call.own_number && !options.has(call.own_number)) {
+          options.set(call.own_number, call.own_number);
+        }
       });
     });
-    return Array.from(set).sort((a, b) => a.localeCompare(b, "de"));
+    const attrs = (this._entityState(this._settingsEntityId()) || {}).attributes || {};
+    const known = Array.from(options.keys());
+    (Array.isArray(attrs.numbers) ? attrs.numbers : []).forEach((n) => {
+      if (!n || !n.number) return;
+      const existing = known.find((k) => this._sameNumber(k, n.number));
+      if (existing) {
+        if (n.name && options.get(existing) === existing) {
+          options.set(existing, `${existing} (${n.name})`);
+        }
+      } else {
+        options.set(n.number, n.name ? `${n.number} (${n.name})` : n.number);
+        known.push(n.number);
+      }
+    });
+    return Array.from(options.entries())
+      .map(([value, label]) => ({ value, label }))
+      .sort((a, b) => a.label.localeCompare(b.label, "de"));
+  }
+
+  // Zwei Rufnummern gelten als gleich, wenn der Text gleich ist oder die
+  // Ziffern übereinstimmen (z. B. "SIP: 0711 123" vs. "0711123").
+  _sameNumber(a, b) {
+    if (a === b) return true;
+    const da = String(a || "").replace(/\D/g, "");
+    const db = String(b || "").replace(/\D/g, "");
+    return da.length >= 5 && da === db;
   }
 
   _applyOwnNumberFilter(calls) {
-    if (!this._filterOwnNumber) return calls;
-    return calls.filter((call) => call.own_number === this._filterOwnNumber);
+    const wanted = this._filterOwnNumbers;
+    if (!wanted.length) return calls;
+    return calls.filter((call) => wanted.some((w) => this._sameNumber(call.own_number, w)));
+  }
+
+  // Suche (seit v1.7.0): Name, Nummer, eigene Nummer; Ziffernfolgen ab 3
+  // Ziffern werden formatunabhängig verglichen (071 123 = +41 71 123).
+  _applySearch(calls) {
+    const q = String(this._searchQuery || "").trim().toLowerCase();
+    if (!q) return calls;
+    const qDigits = q.replace(/\D/g, "");
+    return calls.filter((call) => {
+      const text = `${call.name || ""} ${call.number || ""} ${call.own_number || ""}`.toLowerCase();
+      if (text.includes(q)) return true;
+      if (qDigits.length >= 3) {
+        const d = String(call.number || "").replace(/\D/g, "");
+        const local = qDigits.replace(/^0+/, "");
+        if (d.includes(qDigits) || (local.length >= 3 && d.includes(local))) return true;
+        // Volle Nummer mit/ohne Landesvorwahl: die letzten 9 Ziffern vergleichen.
+        return qDigits.length >= 9 && d.length >= 9 && d.slice(-9) === qDigits.slice(-9);
+      }
+      return false;
+    });
   }
 
   _sortEntries(entries) {
@@ -2264,6 +2708,10 @@ class FritzboxAnrufeCard extends HTMLElement {
     // Einträge ersetzt werden.
     if (this._config.hide_spam) {
       calls = calls.filter((call) => !call.spam);
+    }
+    // Bei aktiver Suche werden alle Treffer gezeigt (nicht nur max_rows).
+    if (this._config.show_search && String(this._searchQuery || "").trim()) {
+      return this._applySearch(calls);
     }
     return calls.slice(0, maxRows);
   }
@@ -2665,6 +3113,7 @@ class FritzboxAnrufeCard extends HTMLElement {
     if (update) hints.push(this._t("ver_update_hint"));
     if (mismatch) hints.push(this._t("ver_mismatch"));
     const body = `
+      ${mswPlatz("update_check")}
       ${this._line(this._t("ver_integration"), escapeHtml(integration || this._t("ver_unknown")))}
       ${this._line(this._t("ver_card"), escapeHtml(CARD_VERSION))}
       ${this._line(this._t("ver_latest"), latest)}
@@ -2718,6 +3167,7 @@ class FritzboxAnrufeCard extends HTMLElement {
       })
       .join("");
     const body = `
+      ${mswPlatz("notification_center")}
       ${this._line(
         this._t(nc.available ? "nc_found" : "nc_missing"),
         nc.available ? '<span class="ok">✓</span>' : "–"
@@ -2762,6 +3212,7 @@ class FritzboxAnrufeCard extends HTMLElement {
       })
       .join("");
     const body = `
+      ${mswPlatz("numbers")}
       <div class="settings-section-title">${escapeHtml(this._t("numbers_external"))}</div>
       ${externalRows || `<div class="empty">${escapeHtml(this._t("numbers_none"))}</div>`}
       <div class="settings-section-title">${escapeHtml(this._t("numbers_internal"))}</div>
@@ -2798,6 +3249,7 @@ class FritzboxAnrufeCard extends HTMLElement {
       })
       .join("");
     const body = `
+      ${mswPlatz("alarm_toggle", "alarm_edit")}
       ${rows || `<div class="empty">${escapeHtml(this._t("alarm_none"))}</div>`}
       <div class="settings-note">${escapeHtml(this._t("alarm_note"))}</div>
     `;
@@ -2875,6 +3327,7 @@ class FritzboxAnrufeCard extends HTMLElement {
       })
       .join("");
     const body = `
+      ${mswPlatz("forwarding")}
       ${rows || `<div class="empty">${escapeHtml(this._t("defl_none"))}</div>`}
       <div class="settings-note">${escapeHtml(this._t("defl_note"))}</div>
     `;
@@ -2911,6 +3364,7 @@ class FritzboxAnrufeCard extends HTMLElement {
       })
       .join("");
     const body = `
+      ${mswPlatz("forwarding")}
       ${rows || `<div class="empty">${escapeHtml(this._t("defl_none"))}</div>`}
       ${
         this._fwdDraft && opts
@@ -3325,13 +3779,13 @@ class FritzboxAnrufeCard extends HTMLElement {
     if (!entityId) {
       return `
         <div class="settings-view">
-          <div class="settings-experimental">Experimentell – siehe README.</div>
-          <div class="empty">
+                    <div class="empty">
             Kein Einstellungen-Sensor gefunden.<br />
             Er wird von der Integration angelegt
             (<code>sensor.fritzbox_anrufe_einstellungen</code>) und automatisch
             verwendet, sobald die Kategorie „Einstellungen" aktiviert ist.
           </div>
+          <div data-msw-settings></div>
         </div>
       `;
     }
@@ -3339,12 +3793,12 @@ class FritzboxAnrufeCard extends HTMLElement {
     if (!stateObj) {
       return `
         <div class="settings-view">
-          <div class="settings-experimental">Experimentell – siehe README.</div>
-          <div class="empty">
+                    <div class="empty">
             Einstellungen-Sensor <code>${escapeHtml(entityId)}</code> ist nicht
             verfügbar (lädt evtl. noch oder das FRITZ!Box-Konto/FRITZ!OS liefert
             die Daten nicht). Siehe README.
           </div>
+          <div data-msw-settings></div>
         </div>
       `;
     }
@@ -3390,10 +3844,11 @@ class FritzboxAnrufeCard extends HTMLElement {
 
     return `
       <div class="settings-view">
-        <div class="settings-experimental">Experimentell – Anzeige, siehe README.</div>
+        ${mswPlatz("settings_devices")}
         ${section("Telefoniegeräte", listHtml)}
         ${this._renderSettingsExtras(attrs)}
         ${this._renderSettingsPhonebook(contacts)}
+        <div data-msw-settings></div>
         ${this._renderDevicePopup(phones)}
       </div>
     `;
@@ -3558,29 +4013,36 @@ class FritzboxAnrufeCard extends HTMLElement {
     return "mdi:phone";
   }
 
-  _renderRows() {
-    const calls = this._visibleCalls();
-    const cfg = this._config;
-    if (!calls.length) {
-      return `<div class="empty">Keine Anrufe vorhanden.</div>`;
+  // Rufnummer als Text oder (link_numbers) als tel:-Link. Der Text bleibt in
+  // beiden Fällen markier- und kopierbar. Im Link stehen nur Ziffern und "+".
+  _numberHtml(number) {
+    const text = escapeHtml(number || "");
+    if (!number) return `<span class="row-number">${text}</span>`;
+    const tel = String(number).replace(/[^\d+]/g, "");
+    if (this._config.link_numbers && tel.replace(/\D/g, "").length >= 3) {
+      return `<a class="row-number tel-link" href="tel:${escapeHtml(tel)}">${text}</a>`;
     }
+    return `<span class="row-number">${text}</span>`;
+  }
+
+  _renderRow(call) {
+    const cfg = this._config;
+    const rowIconColor = this._rowIconColor(call.type);
+    const rowIconStyle = rowIconColor ? ` style="color: ${rowIconColor};"` : "";
+    const revIcon = call.reverse_lookup
+      ? `<ha-icon class="rev-icon" icon="mdi:magnify" title="${escapeHtml(this._t("f_rev"))}"></ha-icon>`
+      : "";
     return `
-      <div class="rows">
-        ${calls
-          .map((call) => {
-            const rowIconColor = this._rowIconColor(call.type);
-            const rowIconStyle = rowIconColor ? ` style="color: ${rowIconColor};"` : "";
-            return `
           <div class="row">
             <ha-icon class="row-icon" icon="${this._typeIcon(call.type)}"${rowIconStyle}></ha-icon>
             <div class="row-main">
               <div class="row-primary">
-                ${cfg.show_name ? `<span class="row-name">${escapeHtml(call.name || call.number || "Unbekannt")}</span>` : ""}
+                ${cfg.show_name ? `<span class="row-name">${escapeHtml(call.name || call.number || "Unbekannt")}</span>${revIcon}` : ""}
                 ${cfg.show_vip && call.vip ? '<ha-icon class="vip" icon="mdi:star"></ha-icon>' : ""}
                 ${call.spam ? '<span class="row-badge spam-badge">Spam</span>' : ""}
               </div>
               <div class="row-secondary">
-                ${cfg.show_number ? `<span class="row-number">${escapeHtml(call.number || "")}</span>` : ""}
+                ${cfg.show_number ? this._numberHtml(call.number) : ""}
                 ${cfg.show_own_number && call.own_number ? `<span class="row-own-number">${escapeHtml(call.own_number)}</span>` : ""}
                 ${cfg.show_date ? `<span class="row-date">${formatDateTime(call.date)}</span>` : ""}
               </div>
@@ -3592,8 +4054,67 @@ class FritzboxAnrufeCard extends HTMLElement {
           </div>
           ${this._renderProcessingRow(call)}
         `;
-          })
-          .join("")}
+  }
+
+  // Gruppierung (seit v1.7.0): nach Name oder Nummer; Reihenfolge = erstes
+  // Auftreten in der (bereits sortierten) Liste. Gruppen mit mehreren
+  // Anrufen sind zunächst eingeklappt, der Zustand bleibt bei Re-Renders.
+  // Schlüssel zum Zusammenfassen derselben Nummer in verschiedenen Schreibweisen
+  // (071 123 45 67 / +41 71 123 45 67): die letzten 9 Ziffern.
+  _numberKey(number) {
+    const digits = String(number || "").replace(/\D/g, "");
+    return digits.length >= 9 ? digits.slice(-9) : digits;
+  }
+
+  _groupCalls(calls) {
+    const groups = new Map();
+    calls.forEach((call) => {
+      let key;
+      let title;
+      if (this._groupBy === "number") {
+        key = `n:${this._numberKey(call.number)}`;
+        title = call.number || "Unbekannt";
+      } else {
+        const name = String(call.name || "").trim();
+        key = name ? `a:${name.toLowerCase()}` : `n:${this._numberKey(call.number)}`;
+        title = name || call.number || "Unbekannt";
+      }
+      if (!groups.has(key)) groups.set(key, { key, title, calls: [] });
+      groups.get(key).calls.push(call);
+    });
+    return Array.from(groups.values());
+  }
+
+  _renderGroups(calls) {
+    return this._groupCalls(calls)
+      .map((group) => {
+        const open = this._groupOpen[group.key] !== undefined ? this._groupOpen[group.key] : group.calls.length === 1;
+        const latest = group.calls[0] && group.calls[0].date ? formatDateTime(group.calls[0].date) : "";
+        return `
+          <details class="call-group" data-gkey="${escapeHtml(group.key)}" ${open ? "open" : ""}>
+            <summary class="call-group-summary">
+              <span class="call-group-title">${escapeHtml(group.title)}</span>
+              <span class="call-group-count">${escapeHtml(this._t("f_calls_n", { n: group.calls.length }))}</span>
+              <span class="call-group-date">${latest}</span>
+            </summary>
+            <div class="rows">${group.calls.map((call) => this._renderRow(call)).join("")}</div>
+          </details>`;
+      })
+      .join("");
+  }
+
+  _renderRows() {
+    const calls = this._visibleCalls();
+    if (!calls.length) {
+      const searching = this._config.show_search && String(this._searchQuery || "").trim();
+      return `<div class="empty">${searching ? escapeHtml(this._t("f_no_hits")) : "Keine Anrufe vorhanden."}</div>`;
+    }
+    if (this._config.show_grouping && this._groupBy !== "none") {
+      return `<div class="call-groups">${this._renderGroups(calls)}</div>`;
+    }
+    return `
+      <div class="rows">
+        ${calls.map((call) => this._renderRow(call)).join("")}
       </div>
     `;
   }
@@ -3881,6 +4402,13 @@ class FritzboxAnrufeCard extends HTMLElement {
     return `<div class="voicemail-accordion">${sections.join("")}</div>`;
   }
 
+  _applySearchValue(value) {
+    if (value === this._searchQuery) return;
+    this._searchQuery = value;
+    this._lastSignature = this._computeSignature();
+    this._render();
+  }
+
   // Filter-/Sortierleiste (seit v1.0.4b3) - siehe Moduldoku oben. Eigene
   // Rufnummer nur für die Anrufliste (nicht Anrufbeantworter, siehe
   // _availableOwnNumbers()); Sortierung gilt auf jedem Tab.
@@ -3889,27 +4417,51 @@ class FritzboxAnrufeCard extends HTMLElement {
     if (this._activeFilter === FILTER_STATS || this._activeFilter === FILTER_SETTINGS) return "";
     const isVoicemail = this._activeFilter === FILTER_VOICEMAIL;
     const ownNumbers = isVoicemail ? [] : this._availableOwnNumbers();
-    return `
-      <div class="filter-bar">
-        ${
-          isVoicemail
-            ? ""
-            : `<label class="filter-bar-field">
-                 <span class="filter-bar-label">Eigene Rufnummer</span>
+    const selected = this._filterOwnNumbers;
+    let ownField = "";
+    if (!isVoicemail && this._config.own_number_multiselect) {
+      const summary = selected.length
+        ? this._t("f_selected", { n: selected.length })
+        : this._t("f_all");
+      ownField = `<div class="filter-bar-field">
+          <span class="filter-bar-label">${escapeHtml(this._t("f_own"))}</span>
+          <details class="own-multi" ${this._ownMenuOpen ? "open" : ""}>
+            <summary>${escapeHtml(summary)}</summary>
+            <div class="own-multi-list">
+              ${ownNumbers
+                .map(
+                  (opt) => `<label class="own-multi-item">
+                    <input type="checkbox" class="own-multi-cb" value="${escapeHtml(opt.value)}"
+                      ${selected.some((w) => this._sameNumber(opt.value, w)) ? "checked" : ""}>
+                    <span>${escapeHtml(opt.label)}</span>
+                  </label>`
+                )
+                .join("")}
+              <button type="button" class="own-multi-clear">${escapeHtml(this._t("f_all"))}</button>
+            </div>
+          </details>
+        </div>`;
+    } else if (!isVoicemail) {
+      const current = selected[0] || "";
+      ownField = `<label class="filter-bar-field">
+                 <span class="filter-bar-label">${escapeHtml(this._t("f_own"))}</span>
                  <select class="filter-own-number">
-                   <option value="" ${this._filterOwnNumber ? "" : "selected"}>Alle</option>
+                   <option value="" ${current ? "" : "selected"}>${escapeHtml(this._t("f_all"))}</option>
                    ${ownNumbers
                      .map(
-                       (num) => `
-                     <option value="${escapeHtml(num)}" ${this._filterOwnNumber === num ? "selected" : ""}>
-                       ${escapeHtml(num)}
+                       (opt) => `
+                     <option value="${escapeHtml(opt.value)}" ${current && this._sameNumber(current, opt.value) ? "selected" : ""}>
+                       ${escapeHtml(opt.label)}
                      </option>
                    `
                      )
                      .join("")}
                  </select>
-               </label>`
-        }
+               </label>`;
+    }
+    return `
+      <div class="filter-bar">
+        ${ownField}
         <label class="filter-bar-field">
           <span class="filter-bar-label">Sortierung</span>
           <select class="filter-sort-by">
@@ -3924,6 +4476,67 @@ class FritzboxAnrufeCard extends HTMLElement {
         </label>
       </div>
     `;
+  }
+
+  // Such-/Gruppierleiste (seit v1.7.0, nur Anruflisten-Tabs).
+  _renderSearchBar() {
+    const cfg = this._config;
+    if (!cfg.show_search && !cfg.show_grouping) return "";
+    if (
+      this._activeFilter === FILTER_STATS ||
+      this._activeFilter === FILTER_SETTINGS ||
+      this._activeFilter === FILTER_VOICEMAIL
+    ) {
+      return "";
+    }
+    const search = cfg.show_search
+      ? `<label class="filter-bar-field filter-search-field">
+           <span class="filter-bar-label">${escapeHtml(this._t("f_search"))}</span>
+           <input type="search" class="search-input" autocomplete="off" spellcheck="false"
+             placeholder="${escapeHtml(this._t("f_search_ph"))}" value="${escapeHtml(this._searchQuery)}">
+         </label>`
+      : "";
+    const group = cfg.show_grouping
+      ? `<label class="filter-bar-field">
+           <span class="filter-bar-label">${escapeHtml(this._t("f_group"))}</span>
+           <select class="filter-group-by">
+             ${[
+               ["none", "f_group_none"],
+               ["name", "f_group_name"],
+               ["number", "f_group_number"],
+             ]
+               .map(
+                 ([v, k]) => `<option value="${v}" ${this._groupBy === v ? "selected" : ""}>${escapeHtml(this._t(k))}</option>`
+               )
+               .join("")}
+           </select>
+         </label>`
+      : "";
+    return `<div class="filter-bar search-bar">${search}${group}</div>`;
+  }
+
+  /** Zeichen für die Funktionen, die im gerade sichtbaren Bereich bedient oder angezeigt werden. */
+  _renderMswPlaces() {
+    const cfg = this._config;
+    const tab = this._activeFilter;
+    if (tab === FILTER_SETTINGS) return "";
+    if (tab === FILTER_STATS) return mswPlatz("statistics");
+    const tam = [];
+    if (this.shouldShowTamSwitches()) tam.push("tam_switch");
+    if (tab === FILTER_VOICEMAIL) {
+      tam.push("tam_delete");
+      if (this._configuredTamSlots().some((s) => s.n > 1)) tam.push("multi_tam");
+      return mswPlatz(...tam);
+    }
+    const keys = [];
+    if (cfg.link_numbers) keys.push("tel_links");
+    if (cfg.show_search || cfg.show_grouping) keys.push("search_grouping");
+    if (cfg.own_number_multiselect) keys.push("own_multiselect");
+    return mswPlatz(...keys, ...tam);
+  }
+
+  shouldShowTamSwitches() {
+    return Boolean(this.shadowRoot) && this._renderTamSwitches() !== "";
   }
 
   _revokeObjectUrls() {
@@ -4006,6 +4619,13 @@ class FritzboxAnrufeCard extends HTMLElement {
     }
     this._styleEl.textContent = this._styles();
 
+    // Fokus im Suchfeld über den Re-Render hinweg erhalten (seit v1.7.0).
+    const prevSearch = this.shadowRoot.activeElement;
+    const keepSearchFocus =
+      prevSearch && prevSearch.classList && prevSearch.classList.contains("search-input")
+        ? { start: prevSearch.selectionStart, end: prevSearch.selectionEnd }
+        : null;
+
     // Zoomfaktor (seit v1.5.0) - per CSS `zoom` auf dem persistenten
     // Inhalts-Container. Da dieser Knoten über Tab-/Filterwechsel hinweg
     // erhalten bleibt (nur sein innerHTML wird aktualisiert), geht der Zoom -
@@ -4015,7 +4635,7 @@ class FritzboxAnrufeCard extends HTMLElement {
     // Überschrift optional (seit v1.3.0b0, show_title). Ohne header-Attribut
     // rendert ha-card keine Kopfzeile.
     const headerAttr =
-      this._config.show_title === false
+      this._config.show_title === false || !String(this._config.title || "").trim()
         ? ""
         : ` header="${escapeHtml(this._config.title)}"`;
     this._contentEl.innerHTML = `
@@ -4024,10 +4644,13 @@ class FritzboxAnrufeCard extends HTMLElement {
           ${this._renderLiveBanner()}
           ${this._renderTabs()}
           ${this._renderFilterBar()}
+          ${this._renderSearchBar()}
+          ${this._renderMswPlaces()}
           ${this._renderMainContent()}
         </div>
       </ha-card>
     `;
+    this._mountMsw();
 
     this.shadowRoot.querySelectorAll(".tab").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -4040,11 +4663,82 @@ class FritzboxAnrufeCard extends HTMLElement {
     const ownNumberSelect = this.shadowRoot.querySelector(".filter-own-number");
     if (ownNumberSelect) {
       ownNumberSelect.addEventListener("change", () => {
-        this._filterOwnNumber = ownNumberSelect.value;
+        this._filterOwnNumbers = ownNumberSelect.value ? [ownNumberSelect.value] : [];
         this._lastSignature = this._computeSignature();
         this._render();
       });
     }
+
+    // Mehrfachauswahl "Eigene Rufnummer" (seit v1.7.0).
+    const ownMulti = this.shadowRoot.querySelector(".own-multi");
+    if (ownMulti) {
+      ownMulti.addEventListener("toggle", () => {
+        this._ownMenuOpen = ownMulti.open;
+      });
+      ownMulti.querySelectorAll(".own-multi-cb").forEach((cb) => {
+        cb.addEventListener("change", () => {
+          const picked = Array.from(ownMulti.querySelectorAll(".own-multi-cb"))
+            .filter((x) => x.checked)
+            .map((x) => x.value);
+          this._filterOwnNumbers = picked;
+          this._lastSignature = this._computeSignature();
+          this._render();
+        });
+      });
+      const clear = ownMulti.querySelector(".own-multi-clear");
+      if (clear) {
+        clear.addEventListener("click", () => {
+          this._filterOwnNumbers = [];
+          this._lastSignature = this._computeSignature();
+          this._render();
+        });
+      }
+    }
+
+    // Suche (seit v1.7.0). Tastaturereignisse dürfen NICHT bis zu Home
+    // Assistant hochblubbern: dort löst z. B. "e" den Schnellbefehl
+    // "Entitäten" aus (weitere: "c" Befehle, "d" Geräte, "m" Mein-Link ...).
+    // Der Listener sitzt direkt am Eingabefeld und stoppt die Weitergabe.
+    const searchInput = this.shadowRoot.querySelector(".search-input");
+    if (searchInput) {
+      ["keydown", "keyup", "keypress"].forEach((type) => {
+        searchInput.addEventListener(type, (ev) => {
+          ev.stopPropagation();
+          if (type === "keydown" && ev.key === "Escape" && searchInput.value) {
+            searchInput.value = "";
+            this._applySearchValue("");
+          }
+        });
+      });
+      const onInput = (ev) => {
+        if (ev.isComposing) return; // IME-Eingabe erst nach Abschluss auswerten
+        this._applySearchValue(searchInput.value);
+      };
+      searchInput.addEventListener("input", onInput);
+      searchInput.addEventListener("compositionend", () => this._applySearchValue(searchInput.value));
+      if (keepSearchFocus) {
+        searchInput.focus({ preventScroll: true });
+        try {
+          searchInput.setSelectionRange(keepSearchFocus.start, keepSearchFocus.end);
+        } catch (e) {
+          /* type=search: Selektion nicht überall setzbar */
+        }
+      }
+    }
+
+    const groupSelect = this.shadowRoot.querySelector(".filter-group-by");
+    if (groupSelect) {
+      groupSelect.addEventListener("change", () => {
+        this._groupBy = groupSelect.value;
+        this._lastSignature = this._computeSignature();
+        this._render();
+      });
+    }
+    this.shadowRoot.querySelectorAll(".call-group").forEach((details) => {
+      details.addEventListener("toggle", () => {
+        this._groupOpen[details.dataset.gkey] = details.open;
+      });
+    });
 
     const sortSelect = this.shadowRoot.querySelector(".filter-sort-by");
     if (sortSelect) {
@@ -4294,6 +4988,71 @@ class FritzboxAnrufeCard extends HTMLElement {
         max-width: 160px;
       }
 
+      .msw-platz { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 2px 0; color: var(--secondary-text-color, #727272); }
+      .search-bar { border-bottom: none; padding-bottom: 6px; }
+      .filter-search-field { flex: 1 1 180px; }
+      .search-input {
+        font: inherit;
+        font-size: 1em;
+        flex: 1 1 auto;
+        min-width: 0;
+        color: var(--primary-text-color, #212121);
+        background: var(--card-background-color, #fff);
+        border: 1px solid var(--divider-color, #e0e0e0);
+        border-radius: 6px;
+        padding: 4px 8px;
+      }
+      .own-multi { position: relative; font-size: 1em; }
+      .own-multi > summary {
+        cursor: pointer;
+        list-style: none;
+        color: var(--primary-text-color, #212121);
+        background: var(--card-background-color, #fff);
+        border: 1px solid var(--divider-color, #e0e0e0);
+        border-radius: 6px;
+        padding: 4px 8px;
+        user-select: none;
+      }
+      .own-multi > summary::-webkit-details-marker { display: none; }
+      .own-multi-list {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin-top: 4px;
+        padding: 6px 8px;
+        border: 1px solid var(--divider-color, #e0e0e0);
+        border-radius: 6px;
+        background: var(--card-background-color, #fff);
+        color: var(--primary-text-color, #212121);
+      }
+      .own-multi-item { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+      .own-multi-clear {
+        align-self: flex-start;
+        font: inherit;
+        cursor: pointer;
+        color: var(--primary-color, #03a9f4);
+        background: none;
+        border: none;
+        padding: 2px 0;
+      }
+      .row-number { user-select: text; }
+      a.tel-link { color: var(--primary-color, #03a9f4); text-decoration: none; }
+      a.tel-link:hover { text-decoration: underline; }
+      .rev-icon { --mdc-icon-size: 14px; color: var(--secondary-text-color, #727272); flex-shrink: 0; }
+      .call-group { border-bottom: 1px solid var(--divider-color, #e0e0e0); }
+      .call-group-summary {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        padding: 8px 0;
+        cursor: pointer;
+        list-style: none;
+      }
+      .call-group-summary::-webkit-details-marker { display: none; }
+      .call-group-title { font-weight: 600; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .call-group-count,
+      .call-group-date { font-size: 0.8em; color: var(--secondary-text-color, #727272); flex-shrink: 0; }
+
       .rows { display: flex; flex-direction: column; }
       .row {
         display: flex;
@@ -4422,6 +5181,11 @@ const EDITOR_LABELS = {
   show_filter_bar: "Filter-/Sortierleiste auf der Karte anzeigen",
   default_own_number: "Standard-Filter: nur diese eigene Rufnummer (leer = alle)",
   default_sort: "Standard-Sortierung",
+  own_number_multiselect: "Eigene Rufnummer: Mehrfachauswahl statt Einzelauswahl",
+  show_search: "Suchfeld (Name/Nummer) anzeigen",
+  show_grouping: "Gruppierung nach Name/Nummer anzeigen",
+  default_group: "Standard-Gruppierung",
+  link_numbers: "Rufnummern als tel:-Link anzeigen",
   show_delete_button: "Papierkorb-Button zum Löschen von Anrufbeantworter-Nachrichten anzeigen",
   hide_spam: "Als Spam erkannte Anrufe/Nachrichten ausblenden",
   // Farben (seit v1.0.4, seit v1.0.4b1 nicht mehr über <ha-form> gerendert)
@@ -4435,6 +5199,12 @@ const EDITOR_LABELS = {
 const EDITOR_HELPERS = {
   show_filter_bar:
     "Zeigt auf der Karte eine Leiste zum Filtern nach eigener Rufnummer (nur Anrufliste, nicht Anrufbeantworter) und zum Sortieren (Datum/Dauer/Name).",
+  own_number_multiselect:
+    "Nur mit Filter-/Sortierleiste: mehrere eigene Rufnummern gleichzeitig auswählen. default_own_number darf dann kommagetrennt sein.",
+  show_search:
+    "Suche in der Anrufliste. Bei aktiver Suche werden alle Treffer gezeigt, nicht nur die ersten max_rows. Die Taste e löst im Suchfeld NICHT den Home-Assistant-Schnellbefehl aus.",
+  link_numbers:
+    "Macht Rufnummern zu tel:-Links (Softphone, Handy). Der Text bleibt markier- und kopierbar.",
   show_delete_button:
     "EXPERIMENTELL: Löschen ist unwiderruflich - die FRITZ!Box selbst hat keinen Papierkorb dafür. Vor dem endgültigen Löschen erscheint eine Bestätigung.",
   hide_spam:
@@ -4626,6 +5396,23 @@ const EDITOR_SCHEMA = [
           },
         },
       },
+      { name: "own_number_multiselect", selector: { boolean: {} } },
+      { name: "show_search", selector: { boolean: {} } },
+      { name: "show_grouping", selector: { boolean: {} } },
+      {
+        name: "default_group",
+        selector: {
+          select: {
+            mode: "dropdown",
+            options: [
+              { value: "none", label: "Keine" },
+              { value: "name", label: "Nach Name" },
+              { value: "number", label: "Nach Nummer" },
+            ],
+          },
+        },
+      },
+      { name: "link_numbers", selector: { boolean: {} } },
       { name: "show_delete_button", selector: { boolean: {} } },
       { name: "hide_spam", selector: { boolean: {} } },
       // Seit v1.1.0, EXPERIMENTELL - siehe CONFIG_DEFAULTS/_renderTamSwitches().
@@ -4883,7 +5670,12 @@ class FritzboxAnrufeCardEditor extends HTMLElement {
 
   _valueChanged(ev) {
     ev.stopPropagation();
-    this._config = ev.detail.value;
+    const value = { ...ev.detail.value };
+    // Titel leeren (seit v1.7.0): <ha-form> entfernt ein leeres Textfeld aus
+    // dem Wert, und withDefaults() würde dann wieder den vollen Standardtitel
+    // einsetzen. Ein bewusst geleertes Feld wird deshalb als "" gespeichert.
+    if (value.title === undefined || value.title === null) value.title = "";
+    this._config = value;
     this.dispatchEvent(
       new CustomEvent("config-changed", {
         detail: { config: this._config },

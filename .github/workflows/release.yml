@@ -1,0 +1,39 @@
+name: Release
+on:
+  push:
+    branches: [main]
+    paths: ['.github/release-notes/*.md']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(.github/release-notes/*.md)
+          [ ${#files[@]} -gt 0 ] || { echo "Keine Release Notes"; exit 0; }
+          version=$(basename -a "${files[@]}" | sed 's/\.md$//' | sort -V | tail -n1)
+          notes=".github/release-notes/$version.md"
+          if gh release view "$version" >/dev/null 2>&1; then echo "Release $version gibt es schon"; exit 0; fi
+          manifests=(custom_components/*/manifest.json)
+          if [ ${#manifests[@]} -gt 0 ]; then
+            m=$(jq -r .version "${manifests[0]}")
+            [ "$m" = "$version" ] || { echo "manifest.json ($m) passt nicht zu $version"; exit 1; }
+          fi
+          assets=()
+          if [ -f hacs.json ] && [ "$(jq -r '.zip_release // false' hacs.json)" = true ]; then
+            zipname=$(jq -r .filename hacs.json)
+            dir=$(dirname "${manifests[0]}")
+            (cd "$dir" && zip -qr "$RUNNER_TEMP/$zipname" . -x '*__pycache__*')
+            assets=("$RUNNER_TEMP/$zipname")
+          fi
+          flags=()
+          [[ "$version" == *-* ]] && flags=(--prerelease)
+          gh release create "$version" "${assets[@]}" --target "$GITHUB_SHA" --title "$version" --notes-file "$notes" "${flags[@]}"

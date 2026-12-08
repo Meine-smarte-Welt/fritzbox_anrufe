@@ -1,4 +1,4 @@
-# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 75e7a86719935258d2db5076821e287e5285f65124b048fec3370aed9c72c029
+# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 707d2ace365bcbe06080af316c4b6cd95e65985abe09e7808c3b7cad097b1ec4
 """The fritzbox_anrufe integration."""
 
 from dataclasses import dataclass, field
@@ -31,7 +31,7 @@ from .alarm import AlarmError
 from .base import FritzBoxPhonebook
 from .call_forwarding import ForwardingError
 from .deflection import DeflectionError
-from .call_log import FritzCallLogCoordinator
+from .call_log import CallListDeleteError, FritzCallLogCoordinator
 from .notifications import NC_TYPE_IDS, FritzNotifications
 from .settings_data import FritzSettingsCoordinator
 from .update_check import UpdateChecker
@@ -50,6 +50,7 @@ from .const import (
     PLATFORMS,
     SERIAL_NUMBER,
     SERVICE_CHECK_FOR_UPDATE,
+    SERVICE_DELETE_CALL_LIST,
     SERVICE_COLLECT_DIAGNOSTICS,
     SERVICE_CREATE_CALL_FORWARDING,
     SERVICE_DELETE_CALL_FORWARDING,
@@ -445,6 +446,14 @@ def _async_register_services(hass: HomeAssistant) -> None:
     async def _nc_type(call: ServiceCall) -> None:
         _notifications(call).async_set_type(call.data["nc_type"], call.data[_ATTR_ENABLED])
 
+    async def _delete_call_list(call: ServiceCall) -> None:
+        runtime = _resolve_runtime(hass, call)
+        settings = _settings(runtime)
+        try:
+            await runtime.call_log_coordinator.async_delete_call_list(settings._post_clear_call_list)  # noqa: SLF001
+        except CallListDeleteError as ex:
+            raise HomeAssistantError(str(ex)) from ex
+
     async def _collect_diagnostics(call: ServiceCall) -> dict:
         settings = _settings(_resolve_runtime(hass, call))
         return await settings.async_collect_diagnostics()
@@ -539,6 +548,9 @@ def _async_register_services(hass: HomeAssistant) -> None:
                 vol.Required(_ATTR_ENABLED): cv.boolean,
             }
         ),
+    )
+    async_register_admin_service(
+        hass, DOMAIN, SERVICE_DELETE_CALL_LIST, _delete_call_list, vol.Schema({**entry_id})
     )
     async_register_admin_service(
         hass, DOMAIN, SERVICE_CHECK_FOR_UPDATE, _check_update, vol.Schema({**entry_id})
@@ -664,6 +676,7 @@ async def async_setup_entry(
     # Refresh laden, damit sie sofort in den "ausgehend"-Topf einfließen und
     # einen HA-Neustart überstehen - siehe call_log.py:async_load_synthetic().
     await call_log_coordinator.async_load_synthetic()
+    await call_log_coordinator.async_setup_reverse_lookup(fritzbox_phonebook)
     # Deliberately not using async_config_entry_first_refresh() here: a
     # missing "Anrufliste" permission or disabled TR-064 on the FRITZ!Box
     # account must not prevent the whole integration (incl. the working

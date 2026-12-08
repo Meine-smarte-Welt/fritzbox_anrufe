@@ -1,4 +1,4 @@
-# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): d6ca7cf1a947cbb1ea77291a8bb8f5ef53313980f6a75989f8342afc522b660e
+# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): a3ab839b1748db448228859ec9ebd265a7881d42067fb7a8b1befb24ee57cf26
 """Telefonie-/Gerätedaten für die Einstellungen-Kategorie.
 
 EXPERIMENTELL (seit v1.3.0b0) - siehe README. Diese Daten füttern den optionalen
@@ -801,6 +801,32 @@ class FritzSettingsCoordinator(DataUpdateCoordinator[dict]):
             except Exception as ex:  # noqa: BLE001
                 _LOGGER.debug("data.lua (%s) fehlgeschlagen: %s", form.get("page"), ex)
         return None
+
+    def _post_clear_call_list(self, form: dict[str, str]) -> bool:
+        """Anrufliste über ``/data.lua`` leeren (EXPERIMENTELL, seit v1.7.0).
+
+        Die Antwort muss kein JSON sein; entscheidend ist HTTP 200. Ob wirklich
+        geleert wurde, prüft der Aufrufer durch erneutes Lesen der Liste.
+        """
+        try:
+            origin = self._http.router_url
+        except Exception as ex:  # noqa: BLE001
+            _LOGGER.debug("Anrufliste löschen: FRITZ!Box-Webadresse unklar (%s)", ex)
+            return False
+        session = self._phonebook.fph.fc.session
+        for sid in self._sid_candidates():
+            if not sid:
+                continue
+            try:
+                response = session.post(
+                    f"{origin}/data.lua", data={"lang": "de", **form, "sid": sid}, timeout=20
+                )
+            except Exception as ex:  # noqa: BLE001
+                _LOGGER.debug("Anrufliste löschen fehlgeschlagen: %s", type(ex).__name__)
+                continue
+            if response.status_code == 200:
+                return True
+        return False
 
     def _fetch_forwardings(self) -> list[dict[str, object]] | None:
         try:

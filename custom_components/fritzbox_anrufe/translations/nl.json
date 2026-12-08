@@ -48,7 +48,8 @@
         },
         "data_description": {
           "host": "De hostnaam of het IP-adres van je FRITZ!Box."
-        }
+        },
+        "description": "Bevalt de integratie? [Abonneer op YouTube]({youtube_url}) · [Steunen]({support_url})"
       }
     }
   },
@@ -258,11 +259,18 @@
         "new_voicemail": "Nieuw bericht op het antwoordapparaat",
         "update_available": "Update voor FRITZ!Box Oproepen beschikbaar"
       }
+    },
+    "rl_provider": {
+      "options": {
+        "search_ch": "search.ch (Zwitserland)",
+        "custom": "Eigen dienst (JSON)"
+      }
     }
   },
   "options": {
     "error": {
-      "malformed_prefixes": "Voorvoegsels zijn onjuist opgemaakt, controleer het formaat."
+      "malformed_prefixes": "Voorvoegsels zijn onjuist opgemaakt, controleer het formaat.",
+      "rl_custom_invalid": "Voor een eigen dienst heb je een https-URL met {number} en een JSON-pad nodig."
     },
     "step": {
       "init": {
@@ -270,9 +278,10 @@
         "menu_options": {
           "general_settings": "Basisinstellingen",
           "manage_tams": "Antwoordapparaten beheren",
-          "notification_center": "Notification Center"
+          "notification_center": "Notification Center",
+          "reverse_lookup": "Omgekeerd zoeken (online)"
         },
-        "description": "Geïnstalleerde versie: {version}\n{update_info}"
+        "description": "Geïnstalleerde versie: {version}\n{update_info}\n\nFeedback geven of een wens voorstellen: {feedback_url}\n\nBevalt de integratie? [Abonneer op YouTube]({youtube_url}) · [Steunen]({support_url})"
       },
       "general_settings": {
         "title": "Basisinstellingen",
@@ -299,7 +308,7 @@
           "spam_numbers": "Een oproep of een antwoordapparaat-bericht wordt als spam gemarkeerd wanneer het nummer met een van deze items als voorvoegsel overeenkomt, OF wanneer de FRITZ!Box de oproep al zelf heeft geblokkeerd. De FRITZ!Box heeft geen ingebouwde, automatische spamherkenning - deze lijst beheer je zelf. Laat leeg om alleen op de eigen blokkeerlijst van de FRITZ!Box te vertrouwen.",
           "spam_name_prefixes": "Markeert een oproep of een antwoordapparaat-bericht bovendien als spam wanneer de (telefoonboek-)naam met een van deze markeringen begint - voor externe blockers zoals de PhoneBlock-USB-stick, die nummers zelf blokkeren en de naam bijv. \"SPAM:\" laten voorafgaan, zonder dat de FRITZ!Box de oproep afwijst of het nummer in je spamlijst staat. Kommagescheiden, hoofdletterongevoelig, vergelijking aan het begin van de naam. Laat leeg om uit te schakelen. Tip: om deze items ook te verbergen, activeer je daarnaast \"Spam verbergen\" op de dashboardkaart."
         },
-        "description": "Geïnstalleerde versie: {version}\n{update_info}"
+        "description": "Geïnstalleerde versie: {version}\n{update_info}\n\nFeedback geven of een wens voorstellen: {feedback_url}\n\nBevalt de integratie? [Abonneer op YouTube]({youtube_url}) · [Steunen]({support_url})"
       },
       "manage_tams": {
         "title": "Antwoordapparaten beheren",
@@ -316,6 +325,24 @@
         "data": {
           "nc_enabled": "Meldingen naar het Notification Center sturen",
           "nc_types": "Te versturen meldingstypen"
+        }
+      },
+      "reverse_lookup": {
+        "title": "Omgekeerd zoeken",
+        "description": "Optioneel en standaard UIT (local first). Indien ingeschakeld wordt het nummer van een gesprek dat NIET in het FRITZ!Box-telefoonboek staat naar de gekozen webdienst gestuurd om een naam te vinden. Het FRITZ!Box-telefoonboek blijft altijd de primaire bron; zonder resultaat blijft het \"Onbekend\". Resultaten kunnen worden gecachet.",
+        "data": {
+          "reverse_lookup_enabled": "Omgekeerd zoeken inschakelen (stuurt nummers naar een webdienst)",
+          "reverse_lookup_provider": "Aanbieder",
+          "reverse_lookup_home_country": "Thuisland (voor nummers als 071…)",
+          "reverse_lookup_cache": "Resultaten cachen",
+          "reverse_lookup_search_ch_key": "search.ch API-sleutel (optioneel)",
+          "reverse_lookup_custom_url": "Eigen dienst: HTTPS-URL met {number}",
+          "reverse_lookup_custom_path": "Eigen dienst: JSON-pad naar de naam"
+        },
+        "data_description": {
+          "reverse_lookup_custom_url": "Voorbeeld: https://example.org/api?q={number}. {number} = nummer met landcode zonder +, {number_plus} = met +. Alleen https.",
+          "reverse_lookup_custom_path": "Puntpad, bijv. results.0.name (cijfers zijn lijstindexen).",
+          "reverse_lookup_search_ch_key": "Alleen nodig als search.ch voor jouw gebruik een sleutel vereist."
         }
       }
     }
@@ -516,6 +543,16 @@
         "enabled": {
           "name": "Versturen",
           "description": "Dit meldingstype versturen."
+        }
+      }
+    },
+    "delete_call_list": {
+      "name": "Gesprekkenlijst wissen",
+      "description": "Wist de volledige gesprekkenlijst op de FRITZ!Box (alle soorten). EXPERIMENTEEL: TR-064 heeft hiervoor geen actie, daarom wordt de webinterface van de FRITZ!Box gebruikt en het resultaat gecontroleerd door opnieuw te lezen. Niet ongedaan te maken. Alleen voor beheerders.",
+      "fields": {
+        "entry_id": {
+          "name": "Vermelding",
+          "description": "Alleen nodig bij meerdere FRITZ!Box-vermeldingen."
         }
       }
     }

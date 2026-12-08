@@ -85,6 +85,9 @@
     },
     "delete_call_forwarding": {
       "service": "mdi:phone-forward"
+    },
+    "delete_call_list": {
+      "service": "mdi:phone-remove"
     }
   }
 }

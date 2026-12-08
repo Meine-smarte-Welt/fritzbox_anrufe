@@ -1,4 +1,4 @@
-# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): ec01b97d3df7d0950cc29bf131acc099e7d7183341d389ea7805a4ae831249af
+# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 5cc34198ad7438acb04177f71033605000873c0517e46aade12894c7395c7212
 delete_voicemail_message:
   target:
     entity:
@@ -223,3 +223,11 @@ set_notification_type:
       required: true
       selector:
         boolean:
+
+delete_call_list:
+  fields:
+    entry_id:
+      required: false
+      example: "01J..."
+      selector:
+        text:

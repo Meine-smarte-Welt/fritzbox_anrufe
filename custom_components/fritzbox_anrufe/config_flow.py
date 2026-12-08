@@ -1,4 +1,4 @@
-# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 8ac23232ffa3d6150e381308ce0a45d86e8c5fa45681db10e2df9fcc73cc86a6
+# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 56e3471fc65854f99ca382fd3f36302aa77f7385fb41e29220adcdbe156d65ef
 """Config flow for fritzbox_anrufe."""
 
 from __future__ import annotations
@@ -34,6 +34,13 @@ from .const import (
     CONF_AUTO_MARK_READ,
     CONF_PHONEBOOK,
     CONF_PREFIXES,
+    CONF_RL_CACHE,
+    CONF_RL_CUSTOM_PATH,
+    CONF_RL_CUSTOM_URL,
+    CONF_RL_ENABLED,
+    CONF_RL_HOME_COUNTRY,
+    CONF_RL_PROVIDER,
+    CONF_RL_SEARCH_CH_KEY,
     CONF_SPAM_NAME_PREFIXES,
     CONF_SPAM_NUMBERS,
     CONF_TAM_COUNT,
@@ -44,6 +51,10 @@ from .const import (
     DEFAULT_HOST,
     DEFAULT_PHONEBOOK,
     DEFAULT_PORT,
+    DEFAULT_RL_CACHE,
+    DEFAULT_RL_ENABLED,
+    DEFAULT_RL_HOME_COUNTRY,
+    DEFAULT_RL_PROVIDER,
     DEFAULT_USERNAME,
     DOMAIN,
     FRITZ_ATTR_NAME,
@@ -54,6 +65,9 @@ from .const import (
     MIN_TAM_COUNT,
     SERIAL_NUMBER,
     VERSION,
+    YOUTUBE_SUB_URL,
+    SUPPORT_URL,
+    FEEDBACK_URL,
     conf_call_log_count,
     conf_call_log_days,
     conf_call_log_limit_type,
@@ -70,6 +84,13 @@ DATA_SCHEMA_USER = vol.Schema(
         vol.Required(CONF_PASSWORD): str,
     }
 )
+
+
+_SUPPORT_PLACEHOLDERS = {
+    "youtube_url": YOUTUBE_SUB_URL,
+    "support_url": SUPPORT_URL,
+    "feedback_url": FEEDBACK_URL,
+}
 
 
 class ConnectResult(StrEnum):
@@ -302,7 +323,10 @@ class FritzBoxCallMonitorConfigFlow(ConfigFlow, domain=DOMAIN):
 
         if user_input is None:
             return self.async_show_form(
-                step_id="user", data_schema=DATA_SCHEMA_USER, errors={}
+                step_id="user",
+                data_schema=DATA_SCHEMA_USER,
+                errors={},
+                description_placeholders=_SUPPORT_PLACEHOLDERS,
             )
 
         self._host = user_input[CONF_HOST]
@@ -317,6 +341,7 @@ class FritzBoxCallMonitorConfigFlow(ConfigFlow, domain=DOMAIN):
             # flow, so the user can just correct the input and retry.
             return self.async_show_form(
                 step_id="user",
+                description_placeholders=_SUPPORT_PLACEHOLDERS,
                 data_schema=DATA_SCHEMA_USER,
                 errors={"base": result},
             )
@@ -645,7 +670,7 @@ class FritzBoxCallMonitorOptionsFlowHandler(OptionsFlowWithReload):
             update_info = texts["current"]
         else:
             update_info = texts["unknown"]
-        return {"version": VERSION, "update_info": update_info}
+        return {"version": VERSION, "update_info": update_info, **_SUPPORT_PLACEHOLDERS}
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
@@ -653,7 +678,7 @@ class FritzBoxCallMonitorOptionsFlowHandler(OptionsFlowWithReload):
         """Show the top-level menu: Grundeinstellungen vs. Anrufbeantworter verwalten."""
         return self.async_show_menu(
             step_id="init",
-            menu_options=["general_settings", "manage_tams", "notification_center"],
+            menu_options=["general_settings", "manage_tams", "notification_center", "reverse_lookup"],
             description_placeholders=self._version_placeholders(),
         )
 
@@ -738,6 +763,81 @@ class FritzBoxCallMonitorOptionsFlowHandler(OptionsFlowWithReload):
                 **options,
                 OPT_ENABLED: bool(user_input.get(OPT_ENABLED, True)),
                 OPT_TYPES: {type_id: type_id in picked for type_id in NC_TYPE_IDS},
+            },
+        )
+
+    async def async_step_reverse_lookup(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Rückwärtssuche (seit v1.7.0). Standard AUS - "Local first".
+
+        Nur wenn aktiviert, wird für Nummern ohne Telefonbucheintrag ein
+        Webdienst gefragt (die Nummer verlässt dann das lokale Netz).
+        """
+        options = self.config_entry.options
+
+        def _text(key: str) -> Any:
+            return vol.Optional(key, description={"suggested_value": options.get(key)})
+
+        schema = vol.Schema(
+            {
+                vol.Required(
+                    CONF_RL_ENABLED, default=options.get(CONF_RL_ENABLED, DEFAULT_RL_ENABLED)
+                ): selector.BooleanSelector(),
+                vol.Required(
+                    CONF_RL_PROVIDER, default=options.get(CONF_RL_PROVIDER, DEFAULT_RL_PROVIDER)
+                ): selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=["search_ch", "custom"],
+                        translation_key="rl_provider",
+                        mode=selector.SelectSelectorMode.DROPDOWN,
+                    )
+                ),
+                vol.Required(
+                    CONF_RL_HOME_COUNTRY,
+                    default=options.get(CONF_RL_HOME_COUNTRY, DEFAULT_RL_HOME_COUNTRY),
+                ): selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=["CH", "DE", "AT", "LI", "NL"],
+                        mode=selector.SelectSelectorMode.DROPDOWN,
+                    )
+                ),
+                vol.Required(
+                    CONF_RL_CACHE, default=options.get(CONF_RL_CACHE, DEFAULT_RL_CACHE)
+                ): selector.BooleanSelector(),
+                _text(CONF_RL_SEARCH_CH_KEY): vol.Any(None, _TolerantOptionalTextSelector()),
+                _text(CONF_RL_CUSTOM_URL): vol.Any(None, _TolerantOptionalTextSelector()),
+                _text(CONF_RL_CUSTOM_PATH): vol.Any(None, _TolerantOptionalTextSelector()),
+            }
+        )
+        if user_input is None:
+            return self.async_show_form(step_id="reverse_lookup", data_schema=schema)
+
+        def _clean(key: str) -> str:
+            return (user_input.get(key) or "").strip()
+
+        errors: dict[str, str] = {}
+        if user_input.get(CONF_RL_ENABLED) and user_input.get(CONF_RL_PROVIDER) == "custom":
+            url = _clean(CONF_RL_CUSTOM_URL)
+            if not url.lower().startswith("https://") or "{number" not in url or not _clean(CONF_RL_CUSTOM_PATH):
+                errors["base"] = "rl_custom_invalid"
+        if errors:
+            return self.async_show_form(
+                step_id="reverse_lookup",
+                data_schema=self.add_suggested_values_to_schema(schema, user_input),
+                errors=errors,
+            )
+        return self.async_create_entry(
+            title="",
+            data={
+                **options,
+                CONF_RL_ENABLED: bool(user_input.get(CONF_RL_ENABLED, False)),
+                CONF_RL_PROVIDER: user_input.get(CONF_RL_PROVIDER, DEFAULT_RL_PROVIDER),
+                CONF_RL_HOME_COUNTRY: user_input.get(CONF_RL_HOME_COUNTRY, DEFAULT_RL_HOME_COUNTRY),
+                CONF_RL_CACHE: bool(user_input.get(CONF_RL_CACHE, True)),
+                CONF_RL_SEARCH_CH_KEY: _clean(CONF_RL_SEARCH_CH_KEY),
+                CONF_RL_CUSTOM_URL: _clean(CONF_RL_CUSTOM_URL),
+                CONF_RL_CUSTOM_PATH: _clean(CONF_RL_CUSTOM_PATH),
             },
         )
 

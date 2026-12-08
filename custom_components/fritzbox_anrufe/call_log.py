@@ -1,4 +1,4 @@
-# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 06375eae8516c56b35582eb2b12f7ae09910fc908458d7a90912a45edc19c9d5
+# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 1b4a8829751661e8cf1a616ff9829c45aa183a900e2f7c569dcb087563aea75b
 """Coordinator to poll the FRITZ!Box call list (incoming/outgoing/missed).
 
 Unlike the call monitor (TCP port 1012), which only streams live call
@@ -97,8 +97,20 @@ from .const import (
     CALL_TYPES,
     CONF_SPAM_NAME_PREFIXES,
     CONF_SPAM_NUMBERS,
+    CONF_RL_CACHE,
+    CONF_RL_ENABLED,
+    CONF_RL_HOME_COUNTRY,
+    CONF_RL_CUSTOM_PATH,
+    CONF_RL_CUSTOM_URL,
+    CONF_RL_PROVIDER,
+    CONF_RL_SEARCH_CH_KEY,
     DEFAULT_CALL_LOG_COUNT,
+    DEFAULT_RL_CACHE,
+    DEFAULT_RL_ENABLED,
+    DEFAULT_RL_HOME_COUNTRY,
+    DEFAULT_RL_PROVIDER,
     DOMAIN,
+    UNKNOWN_NAME,
     DEFAULT_CALL_LOG_DAYS,
     DEFAULT_CALL_LOG_LIMIT_TYPE,
     DEVICE_ANSWERING_MACHINE,
@@ -107,6 +119,7 @@ from .const import (
     conf_call_log_days,
     conf_call_log_limit_type,
 )
+from .reverse_lookup import ReverseLookup
 from .spam import is_spam_name, is_spam_number, parse_name_markers, parse_spam_patterns
 from .tam import TamMessage
 from .voicemail import FritzTamCoordinator
@@ -323,6 +336,10 @@ def _log_raw_call_for_diagnostics(
     )
 
 
+class CallListDeleteError(Exception):
+    """Löschen der Anrufliste fehlgeschlagen (Text ist für Nutzer gedacht)."""
+
+
 @dataclass
 class CallLogData:
     """Container bundling the three call lists for one polling cycle."""
@@ -360,6 +377,7 @@ class FritzCallLogCoordinator(DataUpdateCoordinator[CallLogData]):
         self.config_entry = config_entry
         self._fritz_call = fritz_call
         self._tam_coordinator = tam_coordinator
+        self._phonebook = None
         # Failed outgoing dial attempts observed via the live callmonitor -
         # see the module docstring and add_synthetic_outgoing_call() below.
         # Appended to from FritzBoxCallMonitor's background thread, read
@@ -372,6 +390,10 @@ class FritzCallLogCoordinator(DataUpdateCoordinator[CallLogData]):
         self._synthetic_store: Store = Store(
             hass, _SYNTHETIC_STORAGE_VERSION, _synthetic_storage_key(config_entry.entry_id)
         )
+        # Optionale Rückwärtssuche (seit v1.7.0, Standard AUS) - siehe reverse_lookup.py.
+        self.reverse_lookup: ReverseLookup | None = None
+        self._reverse_store: Store | None = None
+        self._reverse_save_pending = False
 
     def _limit_for(self, call_type: str) -> tuple[str, int]:
         """Return (limit_type, value) for one call-list sensor's own option."""
@@ -432,6 +454,12 @@ class FritzCallLogCoordinator(DataUpdateCoordinator[CallLogData]):
             self.config_entry.options.get(CONF_SPAM_NAME_PREFIXES)
         )
 
+        reverse = self.reverse_lookup
+        if reverse is not None and reverse.enabled:
+            reverse.start_cycle()
+        else:
+            reverse = None
+
         unsorted_by_type: dict[str, list[Call]] = {call_type: [] for call_type in CALL_TYPES}
         for call in raw_calls:
             matched_message = _find_matching_tam_message(call, tam_messages)
@@ -451,6 +479,11 @@ class FritzCallLogCoordinator(DataUpdateCoordinator[CallLogData]):
                 # const.py:CONF_SPAM_NAME_PREFIXES / spam.py:is_spam_name.
                 or is_spam_name(getattr(call, "Name", None), spam_name_markers)
             )
+            call.rev_name = None
+            if reverse is not None and not getattr(call, "Name", None):
+                external = call.Called if bucket == CALL_TYPE_OUTGOING else call.Caller
+                if external and self._phonebook_name(external) is None:
+                    call.rev_name = reverse.lookup(external) or None
             unsorted_by_type[bucket].append(call)
 
         # Failed outgoing dial attempts the FRITZ!Box's own TR-064 call
@@ -569,6 +602,105 @@ class FritzCallLogCoordinator(DataUpdateCoordinator[CallLogData]):
             _LOGGER.warning(
                 "Konnte erfolglose ausgehende Anrufe nicht speichern: %s", ex
             )
+
+    def _phonebook_name(self, number: str) -> str | None:
+        """Name aus dem FRITZ!Box-Telefonbuch oder ``None`` (= unbekannt)."""
+        phonebook = self._phonebook
+        if phonebook is None:
+            return None
+        contact = phonebook.get_contact(number)
+        name = getattr(contact, "name", None)
+        return None if not name or name == UNKNOWN_NAME else name
+
+    async def async_setup_reverse_lookup(self, phonebook) -> None:
+        """Rückwärtssuche aus den Optionen aufbauen (immer; wirkt nur wenn aktiviert)."""
+        self._phonebook = phonebook
+        options = self.config_entry.options
+        settings = {
+            "enabled": options.get(CONF_RL_ENABLED, DEFAULT_RL_ENABLED),
+            "provider": options.get(CONF_RL_PROVIDER, DEFAULT_RL_PROVIDER),
+            "cache": options.get(CONF_RL_CACHE, DEFAULT_RL_CACHE),
+            "home_country": options.get(CONF_RL_HOME_COUNTRY, DEFAULT_RL_HOME_COUNTRY),
+            "search_ch_key": options.get(CONF_RL_SEARCH_CH_KEY),
+            "custom_url": options.get(CONF_RL_CUSTOM_URL),
+            "custom_path": options.get(CONF_RL_CUSTOM_PATH),
+        }
+        reverse = ReverseLookup(settings, on_cache_changed=self._schedule_reverse_save)
+        self.reverse_lookup = reverse
+        self._reverse_store = Store(
+            self.hass, 1, f"{DOMAIN}.reverse_lookup.{self.config_entry.entry_id}"
+        )
+        if reverse.enabled and reverse.persistent:
+            try:
+                reverse.load_cache(await self._reverse_store.async_load())
+            except Exception as ex:  # noqa: BLE001
+                _LOGGER.warning("Konnte den Rückwärtssuche-Zwischenspeicher nicht laden: %s", ex)
+        elif not reverse.enabled:
+            # Deaktiviert: keine alten Namen aufbewahren.
+            try:
+                await self._reverse_store.async_remove()
+            except Exception:  # noqa: BLE001
+                pass
+
+    def _schedule_reverse_save(self) -> None:
+        """Aus dem Executor aufgerufen: Zwischenspeicher gebündelt sichern."""
+        if self._reverse_save_pending:
+            return
+        self._reverse_save_pending = True
+        self.hass.add_job(self._async_save_reverse)
+
+    async def _async_save_reverse(self) -> None:
+        self._reverse_save_pending = False
+        reverse, store = self.reverse_lookup, self._reverse_store
+        if reverse is None or store is None or not reverse.persistent:
+            return
+        try:
+            await store.async_save(reverse.export_cache())
+        except Exception as ex:  # noqa: BLE001
+            _LOGGER.warning("Konnte den Rückwärtssuche-Zwischenspeicher nicht speichern: %s", ex)
+
+    def _clear_synthetic(self) -> None:
+        with self._synthetic_outgoing_lock:
+            self._synthetic_outgoing_calls = []
+
+    async def async_delete_call_list(self, post_form) -> int:
+        """Anrufliste der FRITZ!Box löschen (EXPERIMENTELL, Web-Oberfläche).
+
+        TR-064 bietet dafür KEINE Aktion (``DeleteCallList`` gibt es in
+        ``X_AVM-DE_OnTel`` nicht). Es wird deshalb dasselbe Formular wie die
+        Schaltfläche „Liste löschen“ unter Telefonie → Anrufliste gesendet.
+        Danach wird die Liste neu gelesen; sind danach noch Einträge da, gibt
+        es einen Fehler statt einer Erfolgsmeldung.
+
+        Ein ``call_type`` (eingehend/ausgehend/verpasst) kennt die Box nicht
+        einzeln: die Box löscht immer die GANZE Liste. Deshalb ist der Filter
+        nicht umgesetzt (siehe services.yaml).
+        Liefert die Anzahl der noch vorhandenen Einträge (0 bei Erfolg).
+        """
+        ok = await self.hass.async_add_executor_job(
+            post_form,
+            {
+                "xhr": "1",
+                "callstab": "all",
+                "clear": "",
+                "oldpage": "/fon_num/foncalls_list.lua",
+            },
+        )
+        if not ok:
+            raise CallListDeleteError(
+                "Die FRITZ!Box-Oberfläche hat das Löschen nicht angenommen"
+                " (Anmeldung/Berechtigung oder FRITZ!OS ohne diesen Weg)."
+            )
+        self._clear_synthetic()
+        await self._async_save_synthetic()
+        await self.async_refresh()
+        remaining = sum(len(calls) for calls in (self.data.calls_by_type.values() if self.data else []))
+        if remaining:
+            raise CallListDeleteError(
+                f"Die FRITZ!Box hat die Anrufliste nicht geleert ({remaining} Einträge übrig)."
+                " Der Löschweg ist experimentell, siehe README."
+            )
+        return 0
 
     def get_call(self, call_type: str, call_id: str) -> Call | None:
         """Look up one currently-known call by its bucket + raw Id string.

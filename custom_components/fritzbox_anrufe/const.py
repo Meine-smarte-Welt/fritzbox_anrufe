@@ -1,4 +1,4 @@
-# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 5e77e3fceb364fdbf519bc939557a5de49516ba59ec668ebceab74b63bd3a53d
+# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 2708f04ec5f48e2e3734f5b731bc1cf0fe201b7dcd9dc99d7b67018b5709ebb9
 """Constants for the AVM Fritz!Box call monitor integration."""
 
 from collections.abc import Mapping
@@ -44,10 +44,37 @@ DOMAIN: Final = "fritzbox_anrufe"
 # Version dieser Integration (seit v1.6.0 hier zentral; manifest.json und
 # CARD_VERSION in der Karte werden beim Release identisch gesetzt) und
 # GitHub-Repository für die Versionsprüfung (update_check.py).
-VERSION: Final = "1.6.1"
+VERSION: Final = "1.7.0"
 GITHUB_REPO: Final = "Meine-smarte-Welt/fritzbox_anrufe"
 GITHUB_RELEASES_URL: Final = f"https://github.com/{GITHUB_REPO}/releases"
 MANUFACTURER: Final = "FRITZ!"
+
+# Meine smarte Welt: Abo, Unterstützen, Rückmeldung (Hinweis im Einrichtungs- und Optionsdialog).
+YOUTUBE_SUB_URL: Final = "https://www.youtube.com/@meinesmartewelt?sub_confirmation=1"
+SUPPORT_URL: Final = "https://meinesmartewelt.de/linktree"
+FEEDBACK_URL: Final = "https://feedback.meinesmartewelt.de/"
+
+# Noch nicht bestätigte Funktionen - schlüsselgleich mit EXPERIMENTAL in der Karte
+# und mit EXPERIMENTELL.md.
+EXPERIMENTAL_FEATURES: Final = (
+    "reverse_lookup",
+    "delete_call_list",
+    "tel_links",
+    "search_grouping",
+    "own_multiselect",
+    "statistics",
+    "tam_delete",
+    "tam_switch",
+    "tam_event",
+    "multi_tam",
+    "settings_devices",
+    "numbers",
+    "alarm_toggle",
+    "alarm_edit",
+    "forwarding",
+    "update_check",
+    "notification_center",
+)
 
 PLATFORMS = [Platform.SENSOR, Platform.SWITCH]
 
@@ -380,3 +407,18 @@ SERVICE_DELETE_CALL_FORWARDING = "delete_call_forwarding"
 # Notification Center (seit v1.6.1)
 SERVICE_SET_NC_ENABLED = "set_notification_center"
 SERVICE_SET_NC_TYPE = "set_notification_type"
+# Anrufliste der FRITZ!Box löschen (seit v1.7.0, EXPERIMENTELL, siehe call_log.py)
+SERVICE_DELETE_CALL_LIST = "delete_call_list"
+
+# Rückwärtssuche (seit v1.7.0, Standard AUS - "Local first", siehe reverse_lookup.py)
+CONF_RL_ENABLED = "reverse_lookup_enabled"
+CONF_RL_PROVIDER = "reverse_lookup_provider"
+CONF_RL_CACHE = "reverse_lookup_cache"
+CONF_RL_HOME_COUNTRY = "reverse_lookup_home_country"
+CONF_RL_SEARCH_CH_KEY = "reverse_lookup_search_ch_key"
+CONF_RL_CUSTOM_URL = "reverse_lookup_custom_url"
+CONF_RL_CUSTOM_PATH = "reverse_lookup_custom_path"
+DEFAULT_RL_ENABLED = False
+DEFAULT_RL_PROVIDER = "search_ch"
+DEFAULT_RL_CACHE = True
+DEFAULT_RL_HOME_COUNTRY = "CH"

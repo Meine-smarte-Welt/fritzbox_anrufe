@@ -48,7 +48,8 @@
         },
         "data_description": {
           "host": "The hostname or IP address of your FRITZ!Box router."
-        }
+        },
+        "description": "Do you like the integration? [Subscribe on YouTube]({youtube_url}) · [Support]({support_url})"
       }
     }
   },
@@ -258,11 +259,18 @@
         "new_voicemail": "New answering machine message",
         "update_available": "Update for FRITZ!Box Calls available"
       }
+    },
+    "rl_provider": {
+      "options": {
+        "search_ch": "search.ch (Switzerland)",
+        "custom": "Custom service (JSON)"
+      }
     }
   },
   "options": {
     "error": {
-      "malformed_prefixes": "Prefixes are malformed, please check their format."
+      "malformed_prefixes": "Prefixes are malformed, please check their format.",
+      "rl_custom_invalid": "For a custom service you need an https URL containing {number} and a JSON path."
     },
     "step": {
       "init": {
@@ -270,9 +278,10 @@
         "menu_options": {
           "general_settings": "General settings",
           "manage_tams": "Manage answering machines",
-          "notification_center": "Notification Center"
+          "notification_center": "Notification Center",
+          "reverse_lookup": "Reverse lookup (online)"
         },
-        "description": "Installed version: {version}\n{update_info}"
+        "description": "Installed version: {version}\n{update_info}\n\nGive feedback or suggest a feature: {feedback_url}\n\nDo you like the integration? [Subscribe on YouTube]({youtube_url}) · [Support]({support_url})"
       },
       "general_settings": {
         "title": "General settings",
@@ -299,7 +308,7 @@
           "spam_numbers": "A call or answering-machine message is flagged as spam if its number matches one of these entries as a prefix, OR if the FRITZ!Box itself already blocked the call. The FRITZ!Box has no native, automatic spam detection - this list is maintained by you. Leave empty to rely only on the FRITZ!Box's own block list.",
           "spam_name_prefixes": "Additionally flags a call or answering-machine message as spam if its (phonebook) name begins with one of these markers - for external blockers such as the PhoneBlock USB stick, which block numbers themselves and prepend e.g. \"SPAM:\" to the name without the FRITZ!Box rejecting the call or the number being in your spam list. Comma-separated, case-insensitive, matched at the start of the name. Leave empty to disable. Tip: to actually hide these entries, also enable \"Hide spam\" on the dashboard card."
         },
-        "description": "Installed version: {version}\n{update_info}"
+        "description": "Installed version: {version}\n{update_info}\n\nGive feedback or suggest a feature: {feedback_url}\n\nDo you like the integration? [Subscribe on YouTube]({youtube_url}) · [Support]({support_url})"
       },
       "manage_tams": {
         "title": "Manage answering machines",
@@ -316,6 +325,24 @@
         "data": {
           "nc_enabled": "Send messages to the Notification Center",
           "nc_types": "Message types to send"
+        }
+      },
+      "reverse_lookup": {
+        "title": "Reverse lookup",
+        "description": "Optional and OFF by default (local first). If enabled, the number of a call that is NOT in the FRITZ!Box phonebook is sent to the selected web service to find a name. The FRITZ!Box phonebook always stays the primary source; without a hit the entry stays \"Unknown\". Hits can be cached.",
+        "data": {
+          "reverse_lookup_enabled": "Enable reverse lookup (sends numbers to a web service)",
+          "reverse_lookup_provider": "Provider",
+          "reverse_lookup_home_country": "Home country (for numbers like 071…)",
+          "reverse_lookup_cache": "Cache hits",
+          "reverse_lookup_search_ch_key": "search.ch API key (optional)",
+          "reverse_lookup_custom_url": "Custom service: HTTPS URL with {number}",
+          "reverse_lookup_custom_path": "Custom service: JSON path to the name"
+        },
+        "data_description": {
+          "reverse_lookup_custom_url": "Example: https://example.org/api?q={number}. {number} = number with country code without +, {number_plus} = with +. Only https.",
+          "reverse_lookup_custom_path": "Dot path, e.g. results.0.name (numbers are list indexes).",
+          "reverse_lookup_search_ch_key": "Only needed if search.ch requires a key for your use."
         }
       }
     }
@@ -516,6 +543,16 @@
         "enabled": {
           "name": "Send",
           "description": "Send this message type."
+        }
+      }
+    },
+    "delete_call_list": {
+      "name": "Delete call list",
+      "description": "Deletes the complete call list on the FRITZ!Box (all call types). EXPERIMENTAL: TR-064 has no action for this, so the FRITZ!Box web interface is used and the result is verified by re-reading. There is no undo. Administrators only.",
+      "fields": {
+        "entry_id": {
+          "name": "Entry",
+          "description": "Only needed with several FRITZ!Box entries."
         }
       }
     }

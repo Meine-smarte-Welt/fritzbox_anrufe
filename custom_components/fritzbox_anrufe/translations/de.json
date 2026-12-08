@@ -48,7 +48,8 @@
         },
         "data_description": {
           "host": "Der Hostname oder die IP-Adresse deiner FRITZ!Box."
-        }
+        },
+        "description": "Gefällt dir die Integration? [YouTube abonnieren]({youtube_url}) · [Unterstützen]({support_url})"
       }
     }
   },
@@ -258,11 +259,18 @@
         "new_voicemail": "Neue Nachricht auf dem Anrufbeantworter",
         "update_available": "Update für FRITZ!Box Anrufe verfügbar"
       }
+    },
+    "rl_provider": {
+      "options": {
+        "search_ch": "search.ch (Schweiz)",
+        "custom": "Eigener Dienst (JSON)"
+      }
     }
   },
   "options": {
     "error": {
-      "malformed_prefixes": "Präfixe sind fehlerhaft formatiert, bitte das Format prüfen."
+      "malformed_prefixes": "Präfixe sind fehlerhaft formatiert, bitte das Format prüfen.",
+      "rl_custom_invalid": "Für einen eigenen Dienst brauchst du eine https-URL mit {number} und einen JSON-Pfad."
     },
     "step": {
       "init": {
@@ -270,9 +278,10 @@
         "menu_options": {
           "general_settings": "Grundeinstellungen",
           "manage_tams": "Anrufbeantworter verwalten",
-          "notification_center": "Notification Center"
+          "notification_center": "Notification Center",
+          "reverse_lookup": "Rückwärtssuche (online)"
         },
-        "description": "Installierte Version: {version}\n{update_info}"
+        "description": "Installierte Version: {version}\n{update_info}\n\nRückmeldung geben oder Wunsch vorschlagen: {feedback_url}\n\nGefällt dir die Integration? [YouTube abonnieren]({youtube_url}) · [Unterstützen]({support_url})"
       },
       "general_settings": {
         "title": "Grundeinstellungen",
@@ -299,7 +308,7 @@
           "spam_numbers": "Ein Anruf oder eine Anrufbeantworter-Nachricht wird als Spam markiert, wenn die Nummer mit einem dieser Einträge als Präfix übereinstimmt, ODER wenn die FRITZ!Box den Anruf bereits selbst blockiert hat. Die FRITZ!Box hat keine native, automatische Spam-Erkennung - diese Liste wird von dir gepflegt. Leer lassen, um dich nur auf die eigene Sperrliste der FRITZ!Box zu verlassen.",
           "spam_name_prefixes": "Markiert einen Anruf oder eine Anrufbeantworter-Nachricht zusätzlich als Spam, wenn der (Telefonbuch-)Name mit einem dieser Marker beginnt - für externe Blocker wie den PhoneBlock-USB-Stick, die Nummern selbst sperren und dem Namen z. B. \"SPAM:\" voranstellen, ohne dass die FRITZ!Box den Anruf ablehnt oder die Nummer in deiner Spam-Liste steht. Kommagetrennt, Groß-/Kleinschreibung egal, Abgleich am Namensanfang. Leer lassen zum Deaktivieren. Tipp: Um diese Einträge auch auszublenden, zusätzlich \"Spam ausblenden\" auf der Dashboard-Karte aktivieren."
         },
-        "description": "Installierte Version: {version}\n{update_info}"
+        "description": "Installierte Version: {version}\n{update_info}\n\nRückmeldung geben oder Wunsch vorschlagen: {feedback_url}\n\nGefällt dir die Integration? [YouTube abonnieren]({youtube_url}) · [Unterstützen]({support_url})"
       },
       "manage_tams": {
         "title": "Anrufbeantworter verwalten",
@@ -316,6 +325,24 @@
         "data": {
           "nc_enabled": "Meldungen an das Notification Center senden",
           "nc_types": "Gesendete Meldungsarten"
+        }
+      },
+      "reverse_lookup": {
+        "title": "Rückwärtssuche",
+        "description": "Optional und standardmäßig AUS (Local first). Wenn aktiviert, wird die Nummer eines Anrufs, die NICHT im FRITZ!Box-Telefonbuch steht, an den gewählten Webdienst geschickt, um einen Namen zu finden. Das FRITZ!Box-Telefonbuch bleibt immer die primäre Quelle; ohne Treffer bleibt es bei \"Unbekannt\". Treffer können zwischengespeichert werden.",
+        "data": {
+          "reverse_lookup_enabled": "Rückwärtssuche aktivieren (sendet Nummern an einen Webdienst)",
+          "reverse_lookup_provider": "Anbieter",
+          "reverse_lookup_home_country": "Heimatland (für Nummern wie 071…)",
+          "reverse_lookup_cache": "Treffer zwischenspeichern",
+          "reverse_lookup_search_ch_key": "search.ch API-Schlüssel (optional)",
+          "reverse_lookup_custom_url": "Eigener Dienst: HTTPS-URL mit {number}",
+          "reverse_lookup_custom_path": "Eigener Dienst: JSON-Pfad zum Namen"
+        },
+        "data_description": {
+          "reverse_lookup_custom_url": "Beispiel: https://example.org/api?q={number}. {number} = Nummer mit Landesvorwahl ohne +, {number_plus} = mit +. Nur https.",
+          "reverse_lookup_custom_path": "Punktpfad, z. B. results.0.name (Zahlen sind Listenindizes).",
+          "reverse_lookup_search_ch_key": "Nur nötig, falls search.ch für deine Nutzung einen Schlüssel verlangt."
         }
       }
     }
@@ -516,6 +543,16 @@
         "enabled": {
           "name": "Senden",
           "description": "Diese Meldungsart senden."
+        }
+      }
+    },
+    "delete_call_list": {
+      "name": "Anrufliste löschen",
+      "description": "Löscht die komplette Anrufliste der FRITZ!Box (alle Anrufarten). EXPERIMENTELL: TR-064 bietet dafür keine Aktion, deshalb wird die Web-Oberfläche der FRITZ!Box genutzt und das Ergebnis durch erneutes Lesen geprüft. Nicht rückgängig zu machen. Nur für Administratoren.",
+      "fields": {
+        "entry_id": {
+          "name": "Eintrag",
+          "description": "Nur bei mehreren FRITZ!Box-Einträgen nötig."
         }
       }
     }

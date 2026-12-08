@@ -1,4 +1,12 @@
-[🇩🇪 Deutsch](README.md) · [🇬🇧 English](README.en.md) · 🇳🇱 Nederlands
+| [🇩🇪<br>**Deutsch**](README.md) | [🇬🇧<br>**English**](README.en.md) | 🇳🇱<br>**Nederlands** |
+|:-:|:-:|:-:|
+
+[![Abonneer op YouTube](https://img.shields.io/badge/YouTube-Abonneren-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/@meinesmartewelt?sub_confirmation=1)
+[![Facebook](https://img.shields.io/badge/Facebook-Volgen-1877F2?logo=facebook&logoColor=white)](https://www.facebook.com/meinesmartewelt)
+[![Instagram](https://img.shields.io/badge/Instagram-Volgen-E4405F?logo=instagram&logoColor=white)](https://www.instagram.com/meinesmartewelt)
+[![TikTok](https://img.shields.io/badge/TikTok-Volgen-000000?logo=tiktok&logoColor=white)](https://www.tiktok.com/@meinesmartewelt)
+[![Blog](https://img.shields.io/badge/Blog-Lezen-3b6642)](https://meinesmartewelt.de)
+[![Steunen](https://img.shields.io/badge/Steunen-Linktree-ed8c2a)](https://meinesmartewelt.de/linktree)
 
 # FRITZ!Box Gesprekken
 
@@ -18,7 +26,8 @@ wekker, doorschakeling en gespreksstatistiek.
 - Sensoren voor inkomende, uitgaande en gemiste gesprekken en antwoordapparaat-berichten (tot 5 apparaten, optionele aan/uit-schakelaar).
 - Meegeleverde dashboardkaart `fritzbox-anrufe-card` met grafische editor; elke categorie kan afzonderlijk aan of uit.
 - Spammarkering, afspelen van berichten, events voor nieuwe berichten en gemiste gesprekken.
-- **Nieuw in 1.6.1 (pre-release):** optionele Notification Center-koppeling (gemiste oproep, nieuw bericht op het antwoordapparaat, verbinding verloren, update beschikbaar), schakelbaar in de kaart en de opties.
+- **Nieuw in 1.7.0:** optioneel omgekeerd zoeken (standaard uit), service om de gesprekkenlijst te wissen, zoeken, groeperen, meervoudige selectie en `tel:`-links in de kaart.
+- **Nieuw in 1.6.1:** optionele Notification Center-koppeling (gemiste oproep, nieuw bericht op het antwoordapparaat, verbinding verloren, update beschikbaar), schakelbaar in de kaart en de opties.
 - **Nieuw in 1.6.0:** externe en interne telefoonnummers, wekker, doorschakeling (tonen / schakelen / verwijderen / aanmaken, experimenteel), gespreksstatistiek, versieweergave met updatemelding, kaartteksten in Duits, Engels en Nederlands.
 
 ## Vereisten
@@ -37,9 +46,46 @@ wekker, doorschakeling en gespreksstatistiek.
 
 *Instellingen → Apparaten & diensten → Integratie toevoegen → "FRITZ!Box Anrufe"*; vul host, gebruiker, wachtwoord en telefoonboek in. Opties (geschiedenisdiepte, spam, antwoordapparaten) vind je onder *Configureren*. De kaart wordt automatisch geregistreerd; in YAML-modus voeg je de resource handmatig toe.
 
-## Nieuw in 1.6.1
+## Wat is nieuw in 1.7.0
 
-**Pre-release.** Versie 1.6.1 is op GitHub als *pre-release* gemarkeerd. HACS toont haar alleen als je voor deze integratie "Bètaversies tonen" inschakelt.
+**Teststatus, eerlijk:** het omgekeerd zoeken is getest met *gesimuleerde* antwoorden (Atom-formaat van search.ch, JSON van een eigen dienst) en de kaart met testdata in een gesimuleerde browser. **Niet getest tegen de echte search.ch-dienst en niet op echte FRITZ!Box-hardware.** Feedback is welkom.
+
+### Omgekeerd zoeken (optioneel, standaard UIT)
+
+Voor nummers die **niet** in het FRITZ!Box-telefoonboek staan kan de integratie via een webdienst een naam zoeken. Vanwege privacy ("local first") staat dit **uit**: zonder inschakelen wordt nooit een internetverbinding gemaakt en verandert er niets.
+
+- **Inschakelen:** *Instellingen → Apparaten & diensten → FRITZ!Box Anrufe → Configureren → Omgekeerd zoeken (online)*.
+- **Volgorde:** de naam uit de FRITZ!Box (gesprekkenlijst / telefoonboek) gaat voor. Alleen als die ontbreekt wordt de dienst gevraagd. Geen resultaat of een fout laat "Unbekannt" staan.
+- **Aanbieders:** `search.ch` (Zwitserland; volgens de documentatie zonder sleutel te bevragen, een API-sleutel kan optioneel worden ingevuld) en **Eigen dienst**: een `https`-URL met `{number}` (nummer met landcode zonder `+`) of `{number_plus}` (met `+`) en een JSON-pad naar de naam, bijv. `results.0.name`. Meer aanbieders kunnen in de code worden toegevoegd (`reverse_lookup.py`, `PROVIDERS`).
+- **Zwitserse nummers:** `071 123 45 67`, `+41 71 123 45 67` en `0041 71 123 45 67` worden gelijk behandeld (thuisland instelbaar: CH, DE, AT, LI, NL). search.ch wordt in nationaal formaat bevraagd.
+- **Cache:** resultaten worden onthouden (in het geheugen en, met "Resultaten cachen" aan, over herstarts heen gedurende 90 dagen); "geen resultaat" 6 uur. Bij uitschakelen wordt de opgeslagen lijst gewist.
+- **Spaarzaam:** maximaal 5 nieuwe zoekopdrachten per verversing van de gesprekkenlijst, 5 s time-out per opdracht. Interne/te korte nummers worden nooit verstuurd.
+- **Weergave:** de naam staat in het attribuut `name` van de sensor, plus `reverse_lookup: true`; de kaart toont een klein vergrootglas. Alleen gesprekkenlijst, niet voor berichten op het antwoordapparaat.
+- **Privacy:** indien ingeschakeld verlaat het opgezochte nummer je netwerk en gaat naar de gekozen dienst. Nummers en namen komen niet in het log.
+
+### Gesprekkenlijst van de FRITZ!Box wissen (service, experimenteel)
+
+`fritzbox_anrufe.delete_call_list` (alleen beheerders, optioneel `entry_id`) wist de **volledige** gesprekkenlijst van de box.
+
+- **Waarom niet `DeleteCallList`?** De officiële TR-064-beschrijving van `X_AVM-DE_OnTel` kent deze actie niet. De service stuurt daarom hetzelfde formulier als de knop *Telefonie → Gesprekkenlijst → Lijst wissen* in de webinterface. **Deze weg is experimenteel en niet op echte hardware bevestigd.**
+- **Controle:** daarna wordt de lijst opnieuw gelezen; staan er nog items in, dan meldt de service een fout in plaats van succes.
+- **Geen typefilter:** de box wist altijd de hele lijst, daarom bewust geen `type`-parameter.
+- Ook de lokaal onthouden mislukte uitgaande gesprekken worden gewist. **Niet ongedaan te maken.**
+
+### Dashboardkaart
+
+- **Eigen nummer (opgelost):** de keuze toont nu ook alle eigen nummers uit de instellingensensor. Eerder verschenen alleen nummers met een gesprek in het geladen venster, waardoor een vierde nummer zonder recente gesprekken ontbrak.
+- **Meervoudige selectie** (`own_number_multiselect`, standaard `false`); `default_own_number` mag dan door komma's gescheiden zijn.
+- **Selecteerbare en klikbare nummers** (`link_numbers`, standaard `false`): nummers worden `tel:`-links. De tekst blijft altijd selecteerbaar en kopieerbaar.
+- **Zoeken** (`show_search`, standaard `false`) op naam en nummer, voor cijfers onafhankelijk van het formaat. Tijdens zoeken worden alle resultaten getoond, niet alleen `max_rows`. De toets **e** in het veld activeert **niet** de snelbalk "Entiteiten" van Home Assistant; `Esc` wist het veld.
+- **Groeperen** (`show_grouping`, standaard `false`; voorinstelling `default_group`: `none`/`name`/`number`): groepeert gesprekken op naam of nummer; groepen met meerdere gesprekken zijn ingeklapt en tonen aantal en laatste gesprek.
+- **Lege titel (opgelost):** een bewust gewiste titel in de editor blijft leeg (opgeslagen als `""`) in plaats van terug te keren naar de standaardtitel; de kop vervalt dan.
+
+### Nieuwe kaartsleutels
+
+`own_number_multiselect`, `show_search`, `show_grouping`, `default_group`, `link_numbers` (allemaal standaard uit; bestaande kaarten blijven ongewijzigd). Zoeken, groeperen en meervoudige selectie gelden voor de gesprekkenlijst, niet voor berichten op het antwoordapparaat.
+
+## Nieuw in 1.6.1
 
 **Teststatus, eerlijk:** de koppeling is getest tegen een *gesimuleerde* event-bus (23 automatische tests) en de kaart is met testdata in een gesimuleerde browser gecontroleerd. **Niet getest tegen een echt Notification Center en niet op echte FRITZ!Box-hardware.** Feedback is welkom.
 
@@ -64,8 +110,6 @@ Telefoonnummers en namen staan alleen als plaatshouders in de meldingen en worde
 | `fritzbox_anrufe.set_notification_type` | Meldingstype schakelen (`nc_type`, `enabled`) |
 
 Beide alleen voor beheerders; geef bij meerdere FRITZ!Boxen `entry_id` mee.
-
-Verder: de versiecontrole kent nu bèta-/RC-aanduidingen (`1.0.0b1`, `1.0.0rc1`) en houdt bij een geïnstalleerde bèta/RC ook rekening met pre-releases.
 
 ## Nieuw in 1.6.0
 
@@ -113,9 +157,18 @@ show_statistik: true
 
 **Correctie:** op FRITZ!OS 8 geeft de pagina `telDev` (niet `telDevices`) HTML met een ingebedde apparatenlijst in plaats van JSON; dit wordt nu gelezen. De structuur is bekeken op een echte FRITZ!Box 5690 Pro (FRITZ!OS 8.40) en de parser ertegen getest; een volledige run in Home Assistant volgt nog. Interne nummers worden getoond zoals ze op de box gekozen worden (`**610`). Is er geen doorschakelregel op de box (pagina `callRedi`, lege regellijst), dan blijft de lijst leeg; de integratie kan geen regels aanmaken.
 
+## Feedback, experimentele functies en privacy
+
+Nog niet bevestigde functies hebben in de kaart het label “Experimenteel”. Ga er met de muis over (tik op je telefoon) voor ✓ (werkt) en ✕ (probleem). De volledige lijst staat in [EXPERIMENTELL.md](EXPERIMENTELL.md) (Duits) en in de kaart bij de instellingen (zet die categorie aan in de kaarteditor).
+
+Feedback en wensen: https://feedback.meinesmartewelt.de/ · Persoonlijke hulp: https://meinesmartewelt.de/meine-tickets
+
+**Privacy:** zonder klik wordt niets verstuurd. Na je bevestiging stuurt ✓ project, versie, functie en Home Assistant-versie naar feedback.meinesmartewelt.de. ✕, “Feedback geven” en “Wens voorstellen” laden die pagina pas na de klik in een venster. Welke labels je al hebt beoordeeld, wordt in je Home Assistant-gebruikersgegevens bewaard.
+
 ## Bekende beperkingen
 
-- **Nieuw in 1.6.1 (pre-release):** de Notification Center-koppeling is alleen getest tegen een gesimuleerde event-bus, niet tegen een echt Notification Center. `read_only` werkt voorlopig alleen op dit onderdeel van de kaart.
+- **Nieuw in 1.7.0, niet op echte hardware/dienst getest:** het omgekeerd zoeken is alleen tegen gesimuleerde antwoorden getest (search.ch was vanuit de bouwomgeving niet bereikbaar); de kwaliteit van search.ch-resultaten is niet getest. `delete_call_list` gebruikt de webinterface van de box (geen TR-064), is experimenteel en wist altijd de hele lijst. Zoeken/groeperen/meervoudige selectie gelden niet voor berichten op het antwoordapparaat.
+- **Nieuw in 1.6.1:** de Notification Center-koppeling is alleen getest tegen een gesimuleerde event-bus, niet tegen een echt Notification Center. `read_only` werkt voorlopig alleen op dit onderdeel van de kaart.
 - Nummers, wekker, doorschakeling, statistiek en updatecontrole zijn **niet op echte hardware getest**.
 - Wektijd/weekdagen worden via de webinterface van de box geschreven (ongedocumenteerde formuliervelden); terugleezen voorkomt stille mislukkingen.
 - Aanmaken/verwijderen van doorschakelingen loopt via de webinterface van de box (geen AVM-interface) en is **niet op echte hardware getest**; bestaande regels kunnen niet worden bewerkt.
@@ -133,33 +186,34 @@ show_statistik: true
 
 Elk `.py`-, `.js`- en `.yaml`-bestand begint met een SHA256-commentaar over de inhoud vanaf regel 2 (`tail -n +2 bestand | sha256sum`). JSON-bestanden staan hier (`sha256sum bestand`):
 
-| Bestand | SHA256 (versie 1.6.1) |
+| Bestand | SHA256 (versie 1.7.0) |
 | --- | --- |
-| `__init__.py` | `75e7a86719935258d2db5076821e287e5285f65124b048fec3370aed9c72c029` |
-| `alarm.py` | `83388a40874baafbe11646aabcbc2916eb6f539a6e34b38c347f649bb2cda01a` |
-| `base.py` | `8b263a8dd288006c4461a00b5d120548f1b1f7add1e3b7c9faa5f9fc1cd45986` |
-| `call_forwarding.py` | `64ccd3a25fbe5256339016884ec4ad80ab1e408369b029b8d9eab6a003d15aa9` |
-| `call_log.py` | `06375eae8516c56b35582eb2b12f7ae09910fc908458d7a90912a45edc19c9d5` |
-| `call_stats.py` | `1f22199430beba85d4856f64da1c092ebe3b27b800d1b5bc47e9d0ac6a41476b` |
-| `config_flow.py` | `8ac23232ffa3d6150e381308ce0a45d86e8c5fa45681db10e2df9fcc73cc86a6` |
-| `const.py` | `5e77e3fceb364fdbf519bc939557a5de49516ba59ec668ebceab74b63bd3a53d` |
-| `deflection.py` | `3d41277ea2d68fcc428493a14c926cc1b0f1ae3fb8c6b08c8404f7665bb2a3e9` |
-| `http.py` | `4d98f8fb1236eb7960d0d3470f0eef1a0e3a45e48e713fe121faa1481a6b70df` |
-| `notification_bridge.py` | `92a92c75fe1ebc345a644069f84b250c5f08a8b2dbbd29757fa514324e19194d` |
-| `notifications.py` | `f79cbec5112878d23f7b532488daf9463e2c05967989284e0663dea431b9d27a` |
-| `sensor.py` | `2e048f7708b1d98c204cc84509e34dcd3c66b2e2bd20b4e412eb09c2d9eb8fc9` |
-| `settings_data.py` | `d6ca7cf1a947cbb1ea77291a8bb8f5ef53313980f6a75989f8342afc522b660e` |
-| `spam.py` | `026ae8bc8890be324f074d17f5fce1269d87edbb420566bdfc1aae18cf3eea11` |
-| `switch.py` | `7cdbb0e5d3c5d1c8fa3cc5cad1cba6fa1f666b6c7eb1e034fbed40861b0e73c2` |
-| `tam.py` | `b569e1109b1dbc84a552dd36835fb912aa3ae5b47a29a516c523783e799e09c6` |
-| `telephony.py` | `7796cf8c1d6642229f2a42894bd81911236f10b0e30ff34f7ae2e5681606e9ed` |
-| `update_check.py` | `00ba17b9ebc578835bbad6ae119b23385377b92e956a28b8e98cfa49621e9461` |
-| `voicemail.py` | `235fe1702db39c702d54fd7e8da3d3b9e6fdfa9aed4b877c0f425f01525052c1` |
-| `services.yaml` | `ec01b97d3df7d0950cc29bf131acc099e7d7183341d389ea7805a4ae831249af` |
-| `www/fritzbox-anrufe-card.js` | `b65125ded927ca5177afffeae7ffe9fe40742cea7296afc889b7addfd4034e00` |
-| `manifest.json` | `ca370ff049d940e9c3d941ab02691a6eaec851b06c3c030d9d9058c9a5210c14` |
-| `strings.json` | `695cf986dd8eed37f7c5eb2a5191bccf6ab5e86db57dd35921526a9a49349343` |
-| `translations/de.json` | `167b377ed501a7a5b425c2ec2322827848d398ab53230babdfb2e915b75411b9` |
-| `translations/en.json` | `695cf986dd8eed37f7c5eb2a5191bccf6ab5e86db57dd35921526a9a49349343` |
-| `translations/nl.json` | `4366dac7fa63acc24c6e33778f5a73f34ae2eef550cae527f52f1105f2bf72a3` |
-| `icons.json` | `02d3f66ee5b0422973449b912573166b921745c8cbf05f8e78487227ce82d669` |
+| `__init__.py` | `111965e8bb4931dd2cea9a9b608b408929693dfb83e0613ca92f2003aedf8d96` |
+| `alarm.py` | `2c6fe984763d42720ae006cbcf8f6be1816aaca95dfa47474c3bcb7d92c509af` |
+| `base.py` | `f359939d89d449fcbf931b6ff525e2c0ce581b8833833f13cca909c198c2ded1` |
+| `call_forwarding.py` | `7037441eef3dac7af983a0ff119bb7e02ad47c0d3da7ec85d358349d17dcebe2` |
+| `call_log.py` | `40ae914c57e44df31c7aeb91a2d445e08e3afc8c5a1f6e41435e0c3f1216493e` |
+| `call_stats.py` | `7aca0bbfcb5891bb24268d62d130353394a829f389f342931b7300b768a5e166` |
+| `config_flow.py` | `c34b9848950dfd94d2aca27addaa454603af2cdf44eac45db1fcdc9336eaa8a4` |
+| `const.py` | `37e54ba1b967866af394bb23826c07acd53172ccbf94664e654b313ff5461f2b` |
+| `deflection.py` | `1e3c4fe6663cae9faa4fc2118e9a64facdf07a10a9eae9d3769791b63a042401` |
+| `http.py` | `203a814eef7cd7d7f7fb286b93fc78efb241c5d0e79eeb0d455a539b3059238f` |
+| `notification_bridge.py` | `b3c3892d34ff1b9f9abf84e29fb65baea069f31f15e69ea7afd7c95585908cb0` |
+| `notifications.py` | `3b4a66a57a7aa21229e80419ae9f549c2d9d336e13ae98353aa8e32530c33257` |
+| `reverse_lookup.py` | `f2f7c0907dcea23224a86e21434779856c3f4fff04301de28f0a48e8bdf5247f` |
+| `sensor.py` | `12fbfed449742b72f1281b914044335871598a189eb0d8df3e99ca0cc61f96e8` |
+| `settings_data.py` | `f553a64fe19bba300499f24ddcb4eeaa89f754853133c61425aa8046f5c92a56` |
+| `spam.py` | `d1c3291af1dc13d46ce99bb3661b42fb191a6d86aa41a7b5ceb39f36392372c2` |
+| `switch.py` | `fb1c51c2abd916ecd0becc4e237c9f4f28bd9efba3c884ba0d21a87fe61dfafc` |
+| `tam.py` | `40e99bb075a287d4698c2cea9e3e991db588dbce3fa4a3e1d19ef9c0b9ed1572` |
+| `telephony.py` | `de1f7f4bf55c9baa597b80fb1c8dd201f3b2729d364d1f7c137e81f06479ee4f` |
+| `update_check.py` | `012fb39991a8d6075e742182ca1fba15e35f2d5db688a880871cd65a74114261` |
+| `voicemail.py` | `8ab25a6b41b2803b06bfab123e81a86d20e7ede3c745442f2756007977b813cf` |
+| `services.yaml` | `6afd1ef10c2429001fa0d6fc939c140bfe4ca111f13579a62c6d1f2f7e4008e3` |
+| `www/fritzbox-anrufe-card.js` | `7a7b86b1bce642243efcb06d20e9070faad8dc8a1a04ae990534da107d283469` |
+| `manifest.json` | `b640bbe954974a1c53f8819c679c8ed63d5d517880eb9588c5e8f387a4e90a04` |
+| `strings.json` | `9cf9011308534bfed7fa347238274da862465a114b5be33d197853f602cda5c6` |
+| `translations/de.json` | `3f416a2407542f9c614c2cdfaf64f8624b18029cce31ad22f6dabf61eb3e3918` |
+| `translations/en.json` | `9cf9011308534bfed7fa347238274da862465a114b5be33d197853f602cda5c6` |
+| `translations/nl.json` | `b099df6e83dc2a1d1c8485a138e7ccf3955be848e7d51b7a79d914fc0e8f6684` |
+| `icons.json` | `a3a29c74750dffbd0bfc5f5a365c30a3c38777ba4a1291ebe55dfdfc27dd48ea` |
