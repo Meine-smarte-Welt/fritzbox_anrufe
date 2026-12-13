@@ -1,4 +1,4 @@
-# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): a3ab839b1748db448228859ec9ebd265a7881d42067fb7a8b1befb24ee57cf26
+# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 6f23b9c8d97210cc197cf5675871f2a987abd21789c1dc54256b7c88a1c2109a
 """Telefonie-/Gerätedaten für die Einstellungen-Kategorie.
 
 EXPERIMENTELL (seit v1.3.0b0) - siehe README. Diese Daten füttern den optionalen
@@ -60,6 +60,7 @@ from requests.exceptions import RequestException
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .alarm import AlarmError, read_alarm_clocks, set_alarm_clock, set_alarm_enabled
@@ -80,6 +81,10 @@ from .update_check import UpdateChecker
 _LOGGER = logging.getLogger(__name__)
 
 SETTINGS_UPDATE_INTERVAL = timedelta(minutes=30)
+# Weckrufe werden zwischendurch allein nachgelesen, damit eine Änderung am
+# FRITZ!Fon (an/aus) in Home Assistant ankommt, ohne die schweren Einstellungsdaten
+# alle paar Minuten zu holen (nur Aktionen GetNumberOfAlarmClocks/GetAlarmClock).
+ALARM_REFRESH_INTERVAL = timedelta(minutes=2)
 
 _ONTEL_SERVICE = "X_AVM-DE_OnTel:1"
 
@@ -469,6 +474,26 @@ class FritzSettingsCoordinator(DataUpdateCoordinator[dict]):
         # exakt wie in voicemail.py für den Anrufbeantworter-Download.
         self._http = FritzHttp(fritzbox_phonebook.fph.fc)
         self.update_checker = update_checker
+        self._alarm_watch_started = False
+
+    def _ensure_alarm_watch(self) -> None:
+        """Einmalig den Zwischenabruf der Weckrufe anmelden (endet mit dem Eintrag)."""
+        if self._alarm_watch_started:
+            return
+        self._alarm_watch_started = True
+        self.config_entry.async_on_unload(
+            async_track_time_interval(self.hass, self._async_refresh_alarms, ALARM_REFRESH_INTERVAL)
+        )
+
+    async def _async_refresh_alarms(self, _now=None) -> None:
+        """Nur die Weckrufe neu lesen und bei einer Änderung die Anzeige aktualisieren."""
+        data = self.data
+        if not data or not data.get("alarms"):
+            return
+        fresh = await self.hass.async_add_executor_job(self._fetch_alarms)
+        # Ein leeres Ergebnis heißt „nicht lesbar“, nicht „alle gelöscht“: alte Werte bleiben.
+        if fresh and fresh != data.get("alarms"):
+            self.async_set_updated_data({**data, "alarms": fresh})
 
     # --- TR-064-Geräte/-Nummern (blocking, executor) ------------------------
     def _fetch_numbers(self) -> list[dict[str, str]]:
@@ -908,6 +933,7 @@ class FritzSettingsCoordinator(DataUpdateCoordinator[dict]):
     async def _async_update_data(self) -> dict:
         """Fetch settings data (executor job) plus the (cached) version info."""
         data = await self.hass.async_add_executor_job(self._fetch)
+        self._ensure_alarm_watch()
         if self.update_checker is not None:
             data["app"] = await self.update_checker.async_info()
         return data

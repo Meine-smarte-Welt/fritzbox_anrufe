@@ -33,6 +33,7 @@ mitgelieferte Dashboard-Karte.
 - [Einstellungen (Optionen)](#einstellungen-optionen)
 - [Neu in 1.6.0](#neu-in-version-160)
 - [Neu in 1.6.1](#neu-in-version-161)
+- [Neu in 1.7.1](#neu-in-version-171)
 - [Neu in 1.7.0](#neu-in-version-170)
 - [Dashboard-Karte](#dashboard-karte)
 - [Icon](#icon)
@@ -709,6 +710,12 @@ Konfiguration blendet die Karte die Schalter dieses Bereichs aus und zeigt nur d
 | `fritzbox_anrufe.set_notification_type` | Meldungsart schalten (`nc_type`, `enabled`) |
 
 Beide nur für Administratoren, bei mehreren FRITZ!Boxen optional `entry_id`.
+
+## Neu in Version 1.7.1
+
+- **Geprüft (nicht mehr experimentell):** Rückwärtssuche, `tel:`-Links, Suche und Gruppierung, Mehrfachauswahl der eigenen Rufnummer, Anrufstatistik, Nachricht löschen, Anrufbeantworter ein/aus und 2 bis 5, Telefoniegeräte und Telefonbuch, Versionsprüfung (Rückmeldungen „funktioniert“ zu 1.7.0, kein Fehler offen).
+- **Behoben (Weckruf, weiter experimentell):** Eine Änderung am FRITZ!Fon erscheint nach spätestens zwei Minuten in Home Assistant; die Karte zeigt das Telefon zu jedem Weckruf.
+- Nur gegen Testdaten geprüft, nicht an echter FRITZ!Box-Hardware.
 
 ## Neu in Version 1.7.0
 
@@ -1523,6 +1530,8 @@ die dortigen Maintainer den Fehler beheben.
 
 ## Versionshistorie
 
+- **1.7.1**: Zehn Funktionen geprüft; Weckruf: Rückmeldung vom FRITZ!Fon nach
+  höchstens zwei Minuten, Telefon je Weckruf in der Karte.
 - **1.7.0**: Optionale Rückwärtssuche für Nummern ohne Telefonbucheintrag
   (Standard aus; search.ch und eigener JSON-Dienst; Zwischenspeicher; Schweizer
   Nummern in 071…/+41 71…); neuer Service `delete_call_list` (experimentell);
@@ -1924,7 +1933,7 @@ unterstützen technisch keine Kommentare und bleiben deshalb unverändert -
 ihre Hashes stehen stattdessen in der Tabelle unten (dort ganz normal über
 die komplette Datei, z. B. `sha256sum manifest.json`).
 
-| Datei | SHA256 (Version 1.7.0) |
+| Datei | SHA256 (Version 1.7.1) |
 | --- | --- |
 | `__init__.py` | `111965e8bb4931dd2cea9a9b608b408929693dfb83e0613ca92f2003aedf8d96` |
 | `alarm.py` | `2c6fe984763d42720ae006cbcf8f6be1816aaca95dfa47474c3bcb7d92c509af` |
@@ -1949,7 +1958,7 @@ die komplette Datei, z. B. `sha256sum manifest.json`).
 | `voicemail.py` | `8ab25a6b41b2803b06bfab123e81a86d20e7ede3c745442f2756007977b813cf` |
 | `services.yaml` | `6afd1ef10c2429001fa0d6fc939c140bfe4ca111f13579a62c6d1f2f7e4008e3` |
 | `www/fritzbox-anrufe-card.js` | `7a7b86b1bce642243efcb06d20e9070faad8dc8a1a04ae990534da107d283469` |
-| `manifest.json` | `b640bbe954974a1c53f8819c679c8ed63d5d517880eb9588c5e8f387a4e90a04` |
+| `manifest.json` | `799848db1035fa86868c43c1fcc53d4bae46dc9e3997a0298a08671ec371823b` |
 | `strings.json` | `9cf9011308534bfed7fa347238274da862465a114b5be33d197853f602cda5c6` |
 | `translations/de.json` | `3f416a2407542f9c614c2cdfaf64f8624b18029cce31ad22f6dabf61eb3e3918` |
 | `translations/en.json` | `9cf9011308534bfed7fa347238274da862465a114b5be33d197853f602cda5c6` |

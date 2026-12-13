@@ -45,6 +45,12 @@ forwarding and call statistics.
 
 *Settings → Devices & services → Add integration → "FRITZ!Box Anrufe"*, then enter host, user, password and the phone book. Options (history depth, spam, answering machines) are under *Configure*. The card is registered automatically; in YAML mode add the resource manually.
 
+## What is new in 1.7.1
+
+- **Verified (no longer experimental):** reverse lookup, `tel:` links, search and grouping, own-number multi-select, call statistics, delete message, answering machine on/off and 2 to 5, phones and phone book, update check (“works” feedback for 1.7.0, no open error).
+- **Fixed (wake-up call, still experimental):** a change made on the FRITZ!Fon reaches Home Assistant within two minutes; the card shows the phone for each wake-up call.
+- Tested against test data only, not on real FRITZ!Box hardware.
+
 ## What is new in 1.7.0
 
 **Test status, honestly:** the reverse lookup was tested with *simulated* answers (search.ch Atom format, JSON of a custom service) and the card with test data in a simulated browser. **Not tested against the real search.ch service nor on real FRITZ!Box hardware.** Feedback is very welcome.
@@ -185,7 +191,7 @@ Feedback and wishes: https://feedback.meinesmartewelt.de/ · Individual help: ht
 
 Every `.py`, `.js` and `.yaml` file starts with a SHA256 comment of its content from line 2 on (`tail -n +2 file | sha256sum`). JSON files are listed here (`sha256sum file`):
 
-| File | SHA256 (version 1.7.0) |
+| File | SHA256 (version 1.7.1) |
 | --- | --- |
 | `__init__.py` | `111965e8bb4931dd2cea9a9b608b408929693dfb83e0613ca92f2003aedf8d96` |
 | `alarm.py` | `2c6fe984763d42720ae006cbcf8f6be1816aaca95dfa47474c3bcb7d92c509af` |
@@ -210,7 +216,7 @@ Every `.py`, `.js` and `.yaml` file starts with a SHA256 comment of its content 
 | `voicemail.py` | `8ab25a6b41b2803b06bfab123e81a86d20e7ede3c745442f2756007977b813cf` |
 | `services.yaml` | `6afd1ef10c2429001fa0d6fc939c140bfe4ca111f13579a62c6d1f2f7e4008e3` |
 | `www/fritzbox-anrufe-card.js` | `7a7b86b1bce642243efcb06d20e9070faad8dc8a1a04ae990534da107d283469` |
-| `manifest.json` | `b640bbe954974a1c53f8819c679c8ed63d5d517880eb9588c5e8f387a4e90a04` |
+| `manifest.json` | `799848db1035fa86868c43c1fcc53d4bae46dc9e3997a0298a08671ec371823b` |
 | `strings.json` | `9cf9011308534bfed7fa347238274da862465a114b5be33d197853f602cda5c6` |
 | `translations/de.json` | `3f416a2407542f9c614c2cdfaf64f8624b18029cce31ad22f6dabf61eb3e3918` |
 | `translations/en.json` | `9cf9011308534bfed7fa347238274da862465a114b5be33d197853f602cda5c6` |

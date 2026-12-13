@@ -46,6 +46,12 @@ wekker, doorschakeling en gespreksstatistiek.
 
 *Instellingen → Apparaten & diensten → Integratie toevoegen → "FRITZ!Box Anrufe"*; vul host, gebruiker, wachtwoord en telefoonboek in. Opties (geschiedenisdiepte, spam, antwoordapparaten) vind je onder *Configureren*. De kaart wordt automatisch geregistreerd; in YAML-modus voeg je de resource handmatig toe.
 
+## Wat is nieuw in 1.7.1
+
+- **Gecontroleerd (niet meer experimenteel):** omgekeerd zoeken, `tel:`-links, zoeken en groeperen, meervoudige keuze eigen nummer, oproepstatistieken, bericht wissen, antwoordapparaat aan/uit en 2 t/m 5, telefoons en telefoonboek, versiecontrole („werkt”-feedback bij 1.7.0, geen open fout).
+- **Opgelost (wekoproep, nog experimenteel):** een wijziging op de FRITZ!Fon komt binnen twee minuten in Home Assistant aan; de kaart toont de telefoon bij elke wekoproep.
+- Alleen met testgegevens getest, niet op echte FRITZ!Box-hardware.
+
 ## Wat is nieuw in 1.7.0
 
 **Teststatus, eerlijk:** het omgekeerd zoeken is getest met *gesimuleerde* antwoorden (Atom-formaat van search.ch, JSON van een eigen dienst) en de kaart met testdata in een gesimuleerde browser. **Niet getest tegen de echte search.ch-dienst en niet op echte FRITZ!Box-hardware.** Feedback is welkom.
@@ -186,7 +192,7 @@ Feedback en wensen: https://feedback.meinesmartewelt.de/ · Persoonlijke hulp: h
 
 Elk `.py`-, `.js`- en `.yaml`-bestand begint met een SHA256-commentaar over de inhoud vanaf regel 2 (`tail -n +2 bestand | sha256sum`). JSON-bestanden staan hier (`sha256sum bestand`):
 
-| Bestand | SHA256 (versie 1.7.0) |
+| Bestand | SHA256 (versie 1.7.1) |
 | --- | --- |
 | `__init__.py` | `111965e8bb4931dd2cea9a9b608b408929693dfb83e0613ca92f2003aedf8d96` |
 | `alarm.py` | `2c6fe984763d42720ae006cbcf8f6be1816aaca95dfa47474c3bcb7d92c509af` |
@@ -211,7 +217,7 @@ Elk `.py`-, `.js`- en `.yaml`-bestand begint met een SHA256-commentaar over de i
 | `voicemail.py` | `8ab25a6b41b2803b06bfab123e81a86d20e7ede3c745442f2756007977b813cf` |
 | `services.yaml` | `6afd1ef10c2429001fa0d6fc939c140bfe4ca111f13579a62c6d1f2f7e4008e3` |
 | `www/fritzbox-anrufe-card.js` | `7a7b86b1bce642243efcb06d20e9070faad8dc8a1a04ae990534da107d283469` |
-| `manifest.json` | `b640bbe954974a1c53f8819c679c8ed63d5d517880eb9588c5e8f387a4e90a04` |
+| `manifest.json` | `799848db1035fa86868c43c1fcc53d4bae46dc9e3997a0298a08671ec371823b` |
 | `strings.json` | `9cf9011308534bfed7fa347238274da862465a114b5be33d197853f602cda5c6` |
 | `translations/de.json` | `3f416a2407542f9c614c2cdfaf64f8624b18029cce31ad22f6dabf61eb3e3918` |
 | `translations/en.json` | `9cf9011308534bfed7fa347238274da862465a114b5be33d197853f602cda5c6` |

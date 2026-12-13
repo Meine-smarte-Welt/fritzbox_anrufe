@@ -1,4 +1,4 @@
-// SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 3e6997f67b2b4f76a0a6ef462f26434cfe37484a65113201d2d48cf45b602299
+// SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 4d5f181e03b390cc9355405d134cab73521c06fc6c29a52c4077a91cba914e38
 /**
  * fritzbox-anrufe-card
  * ---------------------
@@ -797,7 +797,7 @@ function escapeHtml(value) {
 // v1.6.0 existierten (Anrufliste, Anrufbeantworter, Telefoniegeräte), sind noch
 // deutsch hartkodiert und werden schrittweise umgestellt - siehe README
 // "Bekannte Einschränkungen".
-const CARD_VERSION = "1.7.0";
+const CARD_VERSION = "1.7.1";
 
 const I18N = {
   de: {
@@ -1550,6 +1550,8 @@ const V160_STYLES = `
   .alarm-head .grow { flex: 1; }
   .alarm-time { font-size: 1.2em; font-weight: 600; }
   .alarm-name { color: var(--secondary-text-color, #727272); }
+  .alarm-phone { display: inline-flex; align-items: center; gap: 2px; font-size: 0.85em; color: var(--secondary-text-color, #727272); }
+  .alarm-phone ha-icon { --mdc-icon-size: 14px; }
   .alarm-item.enabled ha-icon { color: var(--fba-color-success, var(--success-color, #43a047)); }
   .alarm-days { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
   .day-chip { font-size: 0.75em; padding: 1px 6px; border-radius: 8px; border: 1px solid var(--divider-color, #e0e0e0); color: var(--secondary-text-color, #727272); }
@@ -2152,22 +2154,12 @@ const MSW_GRUPPEN = {
   box: { de: "Einstellungen und FRITZ!Box", en: "Settings and FRITZ!Box", nl: "Instellingen en FRITZ!Box" },
 };
 const EXPERIMENTAL = [
-  ["reverse_lookup", "calls", "1.7.0", "Rückwärtssuche (online)", "Reverse lookup (online)", "Omgekeerd zoeken (online)"],
   ["delete_call_list", "calls", "1.7.0", "Anrufliste löschen (Aktion)", "Delete call list (action)", "Oproeplijst wissen (actie)"],
-  ["tel_links", "calls", "1.7.0", "Rufnummern als tel:-Link", "Numbers as tel: links", "Nummers als tel:-link"],
-  ["search_grouping", "calls", "1.7.0", "Suche und Gruppierung", "Search and grouping", "Zoeken en groeperen"],
-  ["own_multiselect", "calls", "1.7.0", "Mehrfachauswahl eigene Rufnummer", "Multi-select own number", "Meervoudige keuze eigen nummer"],
-  ["statistics", "calls", "1.6.0", "Anrufstatistik", "Call statistics", "Oproepstatistieken"],
-  ["tam_delete", "tam", "1.0.5", "Nachricht löschen", "Delete message", "Bericht wissen"],
-  ["tam_switch", "tam", "1.1.0", "Anrufbeantworter ein/aus", "Answering machine on/off", "Antwoordapparaat aan/uit"],
   ["tam_event", "tam", "1.1.0", "Ereignis bei neuer Nachricht", "New message event", "Gebeurtenis bij nieuw bericht"],
-  ["multi_tam", "tam", "1.1.1", "Anrufbeantworter 2 bis 5", "Answering machines 2 to 5", "Antwoordapparaten 2 t/m 5"],
-  ["settings_devices", "box", "1.3.0", "Telefoniegeräte und Telefonbuch", "Phones and phone book", "Telefoons en telefoonboek"],
   ["numbers", "box", "1.6.0", "Rufnummern und interne Nummern", "Numbers and internal numbers", "Nummers en interne nummers"],
   ["alarm_toggle", "box", "1.6.0", "Weckruf ein/aus", "Wake-up call on/off", "Wekoproep aan/uit"],
   ["alarm_edit", "box", "1.6.0", "Weckruf bearbeiten", "Edit wake-up call", "Wekoproep bewerken"],
   ["forwarding", "box", "1.6.0", "Rufumleitungen", "Call forwarding", "Doorschakelen"],
-  ["update_check", "box", "1.6.0", "Versionsprüfung", "Update check", "Versiecontrole"],
   ["notification_center", "box", "1.6.1", "Notification Center", "Notification Center", "Notification Center"],
 ].map(([key, gruppe, since, de, en, nl]) => ({ key, gruppe, since, label: { de, en, nl } }));
 
@@ -3237,6 +3229,7 @@ class FritzboxAnrufeCard extends HTMLElement {
               <ha-icon icon="${al.enabled ? "mdi:alarm" : "mdi:alarm-off"}"></ha-icon>
               <span class="alarm-time">${escapeHtml(al.time || "--:--")}</span>
               <span class="alarm-name">${escapeHtml(al.name || "")}</span>
+              ${al.phone ? `<span class="alarm-phone"><ha-icon icon="mdi:phone-classic"></ha-icon>${escapeHtml(al.phone)}</span>` : ""}
               <span class="grow"></span>
               <button class="btn small alarm-toggle" data-index="${al.index}" data-enabled="${al.enabled ? "1" : "0"}">${escapeHtml(
                 this._t(al.enabled ? "alarm_on" : "alarm_off")
