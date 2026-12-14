@@ -1,6 +1,6 @@
 # Experimentelle Funktionen – FRITZ!Box Anrufe
 
-Stand: 13.12.2026 · Version: 1.7.1
+Stand: 14.12.2026 · Version: 1.8.0
 
 Diese Funktionen sind **noch nicht bestätigt**. Sie sind in der Karte mit „Experimentell“ gekennzeichnet.
 Funktioniert eine davon bei dir (oder nicht)? Nutze ✓ / ✕ in der Karte oder öffne ein Issue: https://github.com/Meine-smarte-Welt/fritzbox_anrufe/issues
@@ -16,6 +16,9 @@ Funktioniert eine davon bei dir (oder nicht)? Nutze ✓ / ✕ in der Karte oder 
 | Weckruf bearbeiten | `alarm_edit` | 1.6.0 | Weg über die Web-Oberfläche | Uhrzeit, Tage und Name ändern; Werte in der Box prüfen | Zu 1.7.0: 1× funktioniert, 1× Fehler („bei mehreren FritzFons nicht erkennbar, welcher Weckruf an welchem Telefon hängt“) – in 1.7.1 behoben (Telefon wird je Weckruf angezeigt), noch nicht bestätigt | offen |
 | Rufumleitungen | `forwarding` | 1.6.0 | Weg über die Web-Oberfläche | Testumleitung anlegen, ein/aus schalten, löschen; jeweils in der Box prüfen | – | offen |
 | Notification Center | `notification_center` | 1.6.1 | nicht gegen ein echtes Notification Center bestätigt | Mit Notification Center: verpassten Anruf auslösen; Meldung erscheint; Schalter je Meldungsart wirken | – | offen |
+| Rückwärtssuche beim Klingeln | `live_reverse_lookup` | 1.8.0 | nur gegen simulierte Antworten geprüft, nicht gegen den echten Dienst und nicht an echter Hardware | Rückwärtssuche einschalten; mit einer Nummer ohne Telefonbucheintrag anrufen; `from_name` von `sensor.fritzbox_anrufe_live` wechselt von „Unbekannt“ auf den Namen (Attribut `from_name_source`) | – | offen |
+| Rückwärtssuche bei Nachrichten | `tam_reverse_lookup` | 1.8.0 | nur gegen simulierte Antworten geprüft | Rückwärtssuche einschalten; Nachricht von einer Nummer ohne Telefonbucheintrag aufsprechen; die Nachricht zeigt den Namen mit Lupe | – | offen |
+| Suche und Gruppierung bei Nachrichten | `tam_search_grouping` | 1.8.0 | nur mit Testdaten im Browser geprüft | `show_search`/`show_grouping` einschalten; im Anrufbeantworter-Tab suchen und nach Name oder Nummer gruppieren | – | offen |
 
 ## Geprüft (Historie)
 

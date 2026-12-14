@@ -1,4 +1,4 @@
-# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 59538318c0b3f0927bbc52c8acfa81aa4bd1b4df20f38d351c35219dbb57e2f5
+# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 7a86ce110d3cfbdbdc8f87a5bceeb7ec5101ab651f2162f6e5ce7f0c48506ea1
 """Sensor to monitor incoming/outgoing phone calls on a Fritz!Box router."""
 
 from collections.abc import Mapping
@@ -75,6 +75,24 @@ class CallState(StrEnum):
     DIALING = "dialing"
     TALKING = "talking"
     IDLE = "idle"
+
+
+def _message_name_is_reverse(message: TamMessage, contact: Contact | None) -> bool:
+    """True, wenn der angezeigte Name einer Nachricht aus der Rückwärtssuche stammt."""
+    return bool(
+        not message.Name
+        and getattr(message, "rev_name", None)
+        and (contact is None or contact.name == UNKNOWN_NAME)
+    )
+
+
+def _message_name(message: TamMessage, contact: Contact | None) -> str | None:
+    """Name einer Nachricht: Box, Telefonbuch, dann Rückwärtssuche (seit v1.8.0)."""
+    if message.Name:
+        return message.Name
+    if _message_name_is_reverse(message, contact):
+        return str(message.rev_name)
+    return contact.name if contact else None
 
 
 async def async_setup_entry(
@@ -417,6 +435,28 @@ class FritzBoxCallSensor(SensorEntity):
         """Set the state attributes."""
         self._attributes = {**attributes}
 
+    def reverse_lookup_name(self, number: str) -> str:
+        """Name per Rückwärtssuche (EXPERIMENTELL, seit v1.8.0) - blockierend, nur im Thread aufrufen.
+
+        Leer, wenn die Rückwärtssuche aus ist oder nichts gefunden wurde.
+        """
+        reverse = getattr(self._call_log_coordinator, "reverse_lookup", None)
+        if reverse is None or not reverse.enabled:
+            return ""
+        return reverse.lookup(number, use_budget=False)
+
+    def update_caller_name(self, number: str, name: str) -> bool:
+        """Namen des klingelnden Anrufers nachtragen, falls derselbe Anruf noch klingelt."""
+        attributes = self._attributes
+        if (
+            self._attr_native_value != CallState.RINGING
+            or attributes.get("type") != "incoming"
+            or attributes.get("from") != number
+        ):
+            return False
+        self._attributes = {**attributes, "from_name": name, "from_name_source": "reverse_lookup"}
+        return True
+
     @property
     @override
     def extra_state_attributes(self) -> dict[str, str | list[str] | bool]:
@@ -631,7 +671,9 @@ class FritzBoxVoicemailSensor(CoordinatorEntity[FritzTamCoordinator], SensorEnti
             # with no way for a dashboard/automation to reference a specific
             # message at all.
             "id": message.Index,
-            "name": message.Name or (contact.name if contact else None),
+            "name": _message_name(message, contact),
+            # Name stammt aus der Rückwärtssuche (EXPERIMENTELL, seit v1.8.0).
+            "reverse_lookup": _message_name_is_reverse(message, contact),
             "number": message.Number or None,
             "date": message.date.isoformat() if isinstance(message.date, datetime) else None,
             "duration": str(duration) if isinstance(duration, timedelta) else None,
@@ -771,7 +813,7 @@ class _VoicemailAggregateBase(SensorEntity):
                         "slot": slot,
                         "date": message.date if isinstance(message.date, datetime) else None,
                         "number": message.Number or None,
-                        "name": message.Name or (contact.name if contact else None),
+                        "name": _message_name(message, contact),
                         "duration": str(duration) if isinstance(duration, timedelta) else None,
                         "new": bool(message.new),
                     }
@@ -919,6 +961,21 @@ class FritzBoxCallMonitor:
                 self._parse(event)
                 sleep(1)
 
+    def _reverse_lookup_ringing(self, connection_id: str, number: str) -> None:
+        """Name eines klingelnden, unbekannten Anrufers suchen und nachtragen."""
+        try:
+            name = self._sensor.reverse_lookup_name(number)
+        except Exception as ex:  # noqa: BLE001 - nie den Callmonitor stören
+            _LOGGER.debug("Rückwärtssuche beim Klingeln fehlgeschlagen: %s", type(ex).__name__)
+            return
+        if not name:
+            return
+        pending = self._pending_incoming.get(connection_id)
+        if pending is not None:
+            pending["name"] = name
+        if self._sensor.update_caller_name(number, name):
+            self._sensor.schedule_update_ha_state()
+
     def _parse(self, event: str) -> None:
         """Parse the call information and set the sensor states."""
         line = event.split(";")
@@ -957,6 +1014,15 @@ class FritzBoxCallMonitor:
                 "name": contact.name,
                 "vip": contact.vip,
             }
+            if contact.name == UNKNOWN_NAME:
+                # Rückwärtssuche beim Klingeln (EXPERIMENTELL, seit v1.8.0):
+                # blockierender Netzwerkaufruf, deshalb in eigenem Thread - der
+                # Callmonitor darf nicht warten.
+                Thread(
+                    target=self._reverse_lookup_ringing,
+                    args=(connection_id, str(line[3])),
+                    daemon=True,
+                ).start()
         elif line[1] == FritzState.CALL:
             self._sensor.set_state(CallState.DIALING)
             # Remember this dial attempt until we know whether it succeeds

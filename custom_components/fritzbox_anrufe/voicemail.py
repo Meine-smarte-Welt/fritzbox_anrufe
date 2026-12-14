@@ -1,4 +1,4 @@
-# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 235fe1702db39c702d54fd7e8da3d3b9e6fdfa9aed4b877c0f425f01525052c1
+# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 9fc773d2e80b63ac998807b41fac2753126f6593c0faa10add5ff59f71b6f22d
 """Coordinator + audio access for the FRITZ!Box answering machine (TAM).
 
 EXPERIMENTAL - see the module docstring in :mod:`.tam` for details on what
@@ -26,6 +26,7 @@ from .const import (
     DEFAULT_AUTO_MARK_READ,
     EVENT_NEW_VOICEMAIL_MESSAGE,
     TAM_MEDIA_URL_BASE,
+    UNKNOWN_NAME,
 )
 from .spam import is_spam_name, is_spam_number, parse_name_markers, parse_spam_patterns
 from .tam import FritzTam, TamMessage
@@ -76,6 +77,10 @@ class FritzTamCoordinator(DataUpdateCoordinator[list[TamMessage]]):
         # (port 80/443), which is needed for every download attempt
         # regardless of which sid ends up working.
         self._http = FritzHttp(fritz_tam.fc)
+        # Rückwärtssuche für Nachrichten (seit v1.8.0): wird nach dem Anlegen in
+        # __init__.py gesetzt (Anruflisten-Coordinator hält die Rückwärtssuche).
+        self.reverse_source = None
+        self.phonebook = None
 
     async def _async_update_data(self) -> list[TamMessage]:
         """Fetch the current answering-machine messages (executor job).
@@ -110,9 +115,39 @@ class FritzTamCoordinator(DataUpdateCoordinator[list[TamMessage]]):
             message.spam = is_spam_number(message.Number, spam_patterns) or is_spam_name(
                 getattr(message, "Name", None), spam_name_markers
             )
+        await self._async_apply_reverse_lookup(messages)
         if previous_messages is not None:
             self._fire_new_message_events(previous_messages, messages)
         return messages
+
+    async def _async_apply_reverse_lookup(self, messages: list[TamMessage]) -> None:
+        """Namen für Nachrichten ohne Namen per Rückwärtssuche ergänzen (EXPERIMENTELL, seit v1.8.0).
+
+        Nur wenn die Rückwärtssuche in den Optionen eingeschaltet ist. Reihenfolge
+        wie bei der Anrufliste: erst Name der Box, dann Telefonbuch, dann Dienst.
+        Die Abfragen sind blockierend und laufen im Executor.
+        """
+        source = self.reverse_source
+        reverse = getattr(source, "reverse_lookup", None)
+        if reverse is None or not reverse.enabled or not messages:
+            return
+        phonebook = self.phonebook
+
+        def _work() -> None:
+            for message in messages:
+                number = getattr(message, "Number", None)
+                if not number or getattr(message, "Name", None):
+                    continue
+                if phonebook is not None and phonebook.get_contact(number).name != UNKNOWN_NAME:
+                    continue
+                name = reverse.lookup(number)
+                if name:
+                    message.rev_name = name
+
+        try:
+            await self.hass.async_add_executor_job(_work)
+        except Exception as ex:  # noqa: BLE001 - Zusatzdienst darf die Nachrichten nie stören
+            _LOGGER.debug("Rückwärtssuche für Nachrichten fehlgeschlagen: %s", type(ex).__name__)
 
     def _fire_new_message_events(
         self, previous_messages: list[TamMessage], current_messages: list[TamMessage]

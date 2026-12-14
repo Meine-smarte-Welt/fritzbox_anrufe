@@ -33,6 +33,7 @@ mitgelieferte Dashboard-Karte.
 - [Einstellungen (Optionen)](#einstellungen-optionen)
 - [Neu in 1.6.0](#neu-in-version-160)
 - [Neu in 1.6.1](#neu-in-version-161)
+- [Neu in 1.8.0](#neu-in-version-180)
 - [Neu in 1.7.1](#neu-in-version-171)
 - [Neu in 1.7.0](#neu-in-version-170)
 - [Dashboard-Karte](#dashboard-karte)
@@ -710,6 +711,17 @@ Konfiguration blendet die Karte die Schalter dieses Bereichs aus und zeigt nur d
 | `fritzbox_anrufe.set_notification_type` | Meldungsart schalten (`nc_type`, `enabled`) |
 
 Beide nur für Administratoren, bei mehreren FRITZ!Boxen optional `entry_id`.
+
+## Neu in Version 1.8.0
+
+- **Behoben (#11, Home Assistant startete ca. 4 Minuten verzögert):** Die ersten Datenabrufe (Anrufbeantworter, Anrufliste, Einstellungen mit Versionsprüfung) liefen beim Start nacheinander und hielten Home Assistant an, bis alle fertig waren. Sie laufen jetzt im Hintergrund; nach dem ersten Anrufbeantworter laufen die übrigen Abrufe gleichzeitig. Das Setup endet nach Verbindung und Telefonbuch.
+- Bis die ersten Daten da sind, stehen die Sensoren auf „nicht verfügbar“ (Karte und Automationen sehen den Wechsel auf die echten Werte danach wie bei jedem Update). Benachrichtigungen an das Notification Center starten erst nach dem ersten Abruf.
+- Dauert ein erster Abruf länger als 30 Sekunden, steht Name und Dauer als Warnung im Protokoll – damit lässt sich zeigen, welcher Abruf auf deiner FRITZ!Box bremst.
+- **Neu (experimentell):** Rückwärtssuche beim Klingeln: Steht eine Nummer weder in der FRITZ!Box noch im Telefonbuch, trägt die Integration den Namen aus der Rückwärtssuche in `from_name` von `sensor.fritzbox_anrufe_live` nach (Attribut `from_name_source: reverse_lookup`), sobald der Dienst antwortet. Das Klingeln wird nicht verzögert; das Nachtragen dauert so lange wie die Abfrage. Gilt nur bei eingeschalteter Rückwärtssuche (#10).
+- **Neu (experimentell):** Anrufbeantworter-Nachrichten: Rückwärtssuche für Nachrichten ohne Namen (Lupe in der Karte, Attribut `reverse_lookup` je Nachricht), Suchfeld und Gruppierung nach Name/Nummer im Anrufbeantworter-Tab (`show_search`, `show_grouping`). Die Mehrfachauswahl „Eigene Rufnummer“ gibt es dort nicht: Die Nachrichtenliste der FRITZ!Box liefert die eigene Rufnummer nicht.
+- **Behoben:** `default_own_number` filtert jetzt auch mit `show_filter_bar: false` (#5). Die Sortierung bleibt an die Leiste gebunden.
+- Nur gegen simulierte Abrufe und Testdaten geprüft, nicht an echter FRITZ!Box-Hardware. Wie viel Zeit der Start danach spart, ist nicht gemessen.
+- **Nicht umgesetzt:** Löschen der Anrufliste nach Anruftyp (die FRITZ!Box löscht immer die ganze Liste) und ein Anbieter für die Rückwärtssuche in Deutschland/Österreich (es fehlt eine dokumentierte Schnittstelle).
 
 ## Neu in Version 1.7.1
 
@@ -1530,6 +1542,12 @@ die dortigen Maintainer den Fehler beheben.
 
 ## Versionshistorie
 
+- **1.8.0**: Start von Home Assistant nicht mehr verzögert (#11): erste
+  Datenabrufe laufen im Hintergrund, Abrufe nach dem ersten Anrufbeantworter
+  gleichzeitig; Warnung im Protokoll bei Abrufen über 30 Sekunden.
+  Neu (experimentell): Rückwärtssuche beim Klingeln (#10), Rückwärtssuche,
+  Suche und Gruppierung bei Anrufbeantworter-Nachrichten. Behoben:
+  `default_own_number` ohne Filterleiste (#5).
 - **1.7.1**: Zehn Funktionen geprüft; Weckruf: Rückmeldung vom FRITZ!Fon nach
   höchstens zwei Minuten, Telefon je Weckruf in der Karte.
 - **1.7.0**: Optionale Rückwärtssuche für Nummern ohne Telefonbucheintrag
@@ -1933,32 +1951,32 @@ unterstützen technisch keine Kommentare und bleiben deshalb unverändert -
 ihre Hashes stehen stattdessen in der Tabelle unten (dort ganz normal über
 die komplette Datei, z. B. `sha256sum manifest.json`).
 
-| Datei | SHA256 (Version 1.7.1) |
+| Datei | SHA256 (Version 1.8.0) |
 | --- | --- |
-| `__init__.py` | `111965e8bb4931dd2cea9a9b608b408929693dfb83e0613ca92f2003aedf8d96` |
+| `__init__.py` | `ffa1d955a2ed6c6ed973d5781fc2964ed92e434501fcc549741a6026322d783d` |
 | `alarm.py` | `2c6fe984763d42720ae006cbcf8f6be1816aaca95dfa47474c3bcb7d92c509af` |
 | `base.py` | `f359939d89d449fcbf931b6ff525e2c0ce581b8833833f13cca909c198c2ded1` |
 | `call_forwarding.py` | `7037441eef3dac7af983a0ff119bb7e02ad47c0d3da7ec85d358349d17dcebe2` |
 | `call_log.py` | `40ae914c57e44df31c7aeb91a2d445e08e3afc8c5a1f6e41435e0c3f1216493e` |
 | `call_stats.py` | `7aca0bbfcb5891bb24268d62d130353394a829f389f342931b7300b768a5e166` |
 | `config_flow.py` | `c34b9848950dfd94d2aca27addaa454603af2cdf44eac45db1fcdc9336eaa8a4` |
-| `const.py` | `37e54ba1b967866af394bb23826c07acd53172ccbf94664e654b313ff5461f2b` |
+| `const.py` | `e4043ca21197b8581c51fa9c4d29907519501f4166ed5981766dafc71cfb73c2` |
 | `deflection.py` | `1e3c4fe6663cae9faa4fc2118e9a64facdf07a10a9eae9d3769791b63a042401` |
 | `http.py` | `203a814eef7cd7d7f7fb286b93fc78efb241c5d0e79eeb0d455a539b3059238f` |
 | `notification_bridge.py` | `b3c3892d34ff1b9f9abf84e29fb65baea069f31f15e69ea7afd7c95585908cb0` |
 | `notifications.py` | `3b4a66a57a7aa21229e80419ae9f549c2d9d336e13ae98353aa8e32530c33257` |
-| `reverse_lookup.py` | `f2f7c0907dcea23224a86e21434779856c3f4fff04301de28f0a48e8bdf5247f` |
-| `sensor.py` | `12fbfed449742b72f1281b914044335871598a189eb0d8df3e99ca0cc61f96e8` |
-| `settings_data.py` | `f553a64fe19bba300499f24ddcb4eeaa89f754853133c61425aa8046f5c92a56` |
+| `reverse_lookup.py` | `e7f1c87debc6354656965c38f227fa94557217d2695554d631698f6f093a9a13` |
+| `sensor.py` | `6793e4fccbcce8fa49c07d81c28083d6f7d7deb98196a90d9cbeebc09f04bafd` |
+| `settings_data.py` | `98ff029877ac792288741906fc07a41dd6614a1dcbc1d6750fa5f79b27393cb5` |
 | `spam.py` | `d1c3291af1dc13d46ce99bb3661b42fb191a6d86aa41a7b5ceb39f36392372c2` |
 | `switch.py` | `fb1c51c2abd916ecd0becc4e237c9f4f28bd9efba3c884ba0d21a87fe61dfafc` |
 | `tam.py` | `40e99bb075a287d4698c2cea9e3e991db588dbce3fa4a3e1d19ef9c0b9ed1572` |
 | `telephony.py` | `de1f7f4bf55c9baa597b80fb1c8dd201f3b2729d364d1f7c137e81f06479ee4f` |
 | `update_check.py` | `012fb39991a8d6075e742182ca1fba15e35f2d5db688a880871cd65a74114261` |
-| `voicemail.py` | `8ab25a6b41b2803b06bfab123e81a86d20e7ede3c745442f2756007977b813cf` |
+| `voicemail.py` | `86a8853b877804989db771fb0070a366b514c506a9713ef9023bbc58ce1728bd` |
 | `services.yaml` | `6afd1ef10c2429001fa0d6fc939c140bfe4ca111f13579a62c6d1f2f7e4008e3` |
-| `www/fritzbox-anrufe-card.js` | `7a7b86b1bce642243efcb06d20e9070faad8dc8a1a04ae990534da107d283469` |
-| `manifest.json` | `799848db1035fa86868c43c1fcc53d4bae46dc9e3997a0298a08671ec371823b` |
+| `www/fritzbox-anrufe-card.js` | `d093cf9005a84d4dad3abb0c3a5946a1c6ec1f2709e6a1b97b68d7d81568d2e0` |
+| `manifest.json` | `6e480cdb20e6bf4408aad18c0f857ef4f026b5c5083d9c62447d531eae06c18e` |
 | `strings.json` | `9cf9011308534bfed7fa347238274da862465a114b5be33d197853f602cda5c6` |
 | `translations/de.json` | `3f416a2407542f9c614c2cdfaf64f8624b18029cce31ad22f6dabf61eb3e3918` |
 | `translations/en.json` | `9cf9011308534bfed7fa347238274da862465a114b5be33d197853f602cda5c6` |

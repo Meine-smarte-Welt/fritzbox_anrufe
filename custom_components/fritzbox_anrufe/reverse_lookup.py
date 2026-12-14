@@ -1,4 +1,4 @@
-# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 0ffd251da66abcd2a9c8d645b8e220fe2910909b0433468f9495214d4779ba09
+# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 76df6b5a1d955ab379325d6d026099810d88c1f6b8973f598a18cf8f16e36942
 """Optionale Rückwärtssuche für Rufnummern ohne Telefonbucheintrag.
 
 Neu in v1.7.0. **Standardmäßig AUS** („Local first“): ohne ausdrückliche
@@ -250,8 +250,12 @@ class ReverseLookup:
         with self._lock:
             self._cache.clear()
 
-    def lookup(self, number: object) -> str:
-        """Name zur Nummer oder ``""``. Fragt nie, wenn deaktiviert."""
+    def lookup(self, number: object, *, use_budget: bool = True) -> str:
+        """Name zur Nummer oder ``""``. Fragt nie, wenn deaktiviert.
+
+        ``use_budget=False`` (seit v1.8.0, Live-Anruf): das Abfragebudget je
+        Anruflisten-Durchlauf gilt nicht, ein klingelnder Anruf wird immer gefragt.
+        """
         if not self.enabled:
             return ""
         home = self.settings.get("home_country", DEFAULT_HOME_COUNTRY)
@@ -265,9 +269,10 @@ class ReverseLookup:
                 ttl = POSITIVE_TTL if hit["name"] else NEGATIVE_TTL
                 if now - hit["ts"] < ttl:
                     return hit["name"]
-            if self._budget <= 0:
-                return ""  # beim nächsten Durchlauf erneut versuchen
-            self._budget -= 1
+            if use_budget:
+                if self._budget <= 0:
+                    return ""  # beim nächsten Durchlauf erneut versuchen
+                self._budget -= 1
         provider = PROVIDERS[self.settings["provider"]]
         try:
             name = provider(e164, self.settings, self._fetch)

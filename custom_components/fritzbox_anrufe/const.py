@@ -1,4 +1,4 @@
-# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 1eb81ecfd9bcea8faed60221d7204d6f5f3992bd9876e49b91a2992cee003172
+# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 82fb958d6902395120c5966853482499730a790499bebf60da6285ed159ff737
 """Constants for the AVM Fritz!Box call monitor integration."""
 
 from collections.abc import Mapping
@@ -44,7 +44,7 @@ DOMAIN: Final = "fritzbox_anrufe"
 # Version dieser Integration (seit v1.6.0 hier zentral; manifest.json und
 # CARD_VERSION in der Karte werden beim Release identisch gesetzt) und
 # GitHub-Repository für die Versionsprüfung (update_check.py).
-VERSION: Final = "1.7.1"
+VERSION: Final = "1.8.0"
 GITHUB_REPO: Final = "Meine-smarte-Welt/fritzbox_anrufe"
 GITHUB_RELEASES_URL: Final = f"https://github.com/{GITHUB_REPO}/releases"
 MANUFACTURER: Final = "FRITZ!"
@@ -64,6 +64,9 @@ EXPERIMENTAL_FEATURES: Final = (
     "alarm_edit",
     "forwarding",
     "notification_center",
+    "live_reverse_lookup",
+    "tam_reverse_lookup",
+    "tam_search_grouping",
 )
 
 PLATFORMS = [Platform.SENSOR, Platform.SWITCH]

@@ -1,4 +1,4 @@
-// SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 4d5f181e03b390cc9355405d134cab73521c06fc6c29a52c4077a91cba914e38
+// SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 2aebc6a71323cd1f66b878619c98b696e12cab601c012d457d66a3b0cbcba572
 /**
  * fritzbox-anrufe-card
  * ---------------------
@@ -797,7 +797,7 @@ function escapeHtml(value) {
 // v1.6.0 existierten (Anrufliste, Anrufbeantworter, Telefoniegeräte), sind noch
 // deutsch hartkodiert und werden schrittweise umgestellt - siehe README
 // "Bekannte Einschränkungen".
-const CARD_VERSION = "1.7.1";
+const CARD_VERSION = "1.8.0";
 
 const I18N = {
   de: {
@@ -892,6 +892,7 @@ const I18N = {
     f_no_hits: "Keine Treffer.",
     f_calls_n: "{n} Anrufe",
     f_rev: "Name aus der Rückwärtssuche",
+    f_msgs_n: "{n} Nachrichten",
     defl_none: "Die FRITZ!Box meldet keine Rufumleitungen.",
     defl_confirm_on: "Wirklich einschalten?",
     defl_confirm_off: "Wirklich ausschalten?",
@@ -1026,6 +1027,7 @@ const I18N = {
     f_no_hits: "No results.",
     f_calls_n: "{n} calls",
     f_rev: "Name from reverse lookup",
+    f_msgs_n: "{n} messages",
     defl_none: "The FRITZ!Box reports no call forwarding rules.",
     defl_confirm_on: "Really switch on?",
     defl_confirm_off: "Really switch off?",
@@ -1160,6 +1162,7 @@ const I18N = {
     f_no_hits: "Geen resultaten.",
     f_calls_n: "{n} gesprekken",
     f_rev: "Naam uit omgekeerd zoeken",
+    f_msgs_n: "{n} berichten",
     defl_none: "De FRITZ!Box meldt geen doorschakelregels.",
     defl_confirm_on: "Echt inschakelen?",
     defl_confirm_off: "Echt uitschakelen?",
@@ -1250,6 +1253,7 @@ function renderVoicemailRows(messages, opts) {
     // 1"/"AB 2"-Badge. Ungenutzt (und ohne jede Auswirkung), solange
     // entity_voicemail_2 nicht konfiguriert ist.
     showTamLabel: false,
+    revTitle: "",
     ...(opts || {}),
   };
   const list = (messages || []).slice(0, options.maxRows);
@@ -1273,7 +1277,7 @@ function renderVoicemailRows(messages, opts) {
         <div class="voicemail-row ${msg.new ? "unread" : ""}">
           <div class="voicemail-main">
             <div class="voicemail-primary">
-              <span class="voicemail-name">${escapeHtml(msg.name || msg.number || "Unbekannt")}</span>
+              <span class="voicemail-name">${escapeHtml(msg.name || msg.number || "Unbekannt")}</span>${msg.reverse_lookup ? `<ha-icon class="rev-icon" icon="mdi:magnify" title="${escapeHtml(options.revTitle || "")}"></ha-icon>` : ""}
               ${options.showTamLabel && msg._tam ? `<span class="voicemail-badge tam-badge">AB ${escapeHtml(msg._tam)}</span>` : ""}
               ${msg.new ? '<span class="voicemail-badge">neu</span>' : ""}
               ${msg.spam ? '<span class="voicemail-badge spam-badge">Spam</span>' : ""}
@@ -2161,6 +2165,9 @@ const EXPERIMENTAL = [
   ["alarm_edit", "box", "1.6.0", "Weckruf bearbeiten", "Edit wake-up call", "Wekoproep bewerken"],
   ["forwarding", "box", "1.6.0", "Rufumleitungen", "Call forwarding", "Doorschakelen"],
   ["notification_center", "box", "1.6.1", "Notification Center", "Notification Center", "Notification Center"],
+  ["live_reverse_lookup", "calls", "1.8.0", "Rückwärtssuche beim Klingeln", "Reverse lookup while ringing", "Omgekeerd zoeken tijdens het bellen"],
+  ["tam_reverse_lookup", "tam", "1.8.0", "Rückwärtssuche bei Nachrichten", "Reverse lookup for messages", "Omgekeerd zoeken bij berichten"],
+  ["tam_search_grouping", "tam", "1.8.0", "Suche und Gruppierung bei Nachrichten", "Search and grouping for messages", "Zoeken en groeperen bij berichten"],
 ].map(([key, gruppe, since, de, en, nl]) => ({ key, gruppe, since, label: { de, en, nl } }));
 
 const mswSprache = hass => ['de', 'nl'].find(l => String(hass?.language || '').startsWith(l)) || 'en';
@@ -2689,8 +2696,10 @@ class FritzboxAnrufeCard extends HTMLElement {
     // show_filter_bar aus (Standard): Reihenfolge/Filterung bleibt exakt wie
     // vor v1.0.4b3 - die Sortier-/Eigene-Nummer-Logik unten wird dann gar
     // nicht erst erreicht, siehe Moduldoku oben.
+    // Seit v1.8.0 gilt die Vorauswahl der eigenen Rufnummer (default_own_number)
+    // auch ohne sichtbare Leiste (Issue #5); die Sortierung bleibt an die Leiste gebunden.
+    calls = this._applyOwnNumberFilter(calls);
     if (this._config.show_filter_bar) {
-      calls = this._applyOwnNumberFilter(calls);
       calls = this._sortEntries(calls);
     }
     // Spam ausblenden (seit v1.0.6b1) - siehe hide_spam in CONFIG_DEFAULTS.
@@ -4139,7 +4148,38 @@ class FritzboxAnrufeCard extends HTMLElement {
     if (this._config.hide_spam) {
       list = list.filter((msg) => !msg.spam);
     }
+    // Suche (seit v1.8.0 auch bei Nachrichten, EXPERIMENTELL): Name und Nummer.
+    if (this._config.show_search && String(this._searchQuery || "").trim()) {
+      list = this._applySearch(list);
+    }
     return list;
+  }
+
+  // Liste der Nachrichten, bei Bedarf nach Name/Nummer gruppiert (seit v1.8.0,
+  // EXPERIMENTELL). Gruppen mit mehreren Nachrichten sind eingeklappt, der
+  // Zustand bleibt bei Re-Renders (gleiche Logik wie bei den Anrufen).
+  _renderVoicemailList(messages, rowOpts) {
+    const opts = { ...rowOpts, revTitle: this._t("f_rev") };
+    if (!(this._config.show_grouping && this._groupBy !== "none") || !messages.length) {
+      return renderVoicemailRows(messages, opts);
+    }
+    const groups = this._groupCalls(messages.slice(0, Math.max(opts.maxRows, messages.length)));
+    return `<div class="call-groups">${groups
+      .map((group) => {
+        const gkey = `vm:${group.key}`;
+        const open = this._groupOpen[gkey] !== undefined ? this._groupOpen[gkey] : group.calls.length === 1;
+        const latest = group.calls[0] && group.calls[0].date ? formatDateTime(group.calls[0].date) : "";
+        return `
+          <details class="call-group" data-gkey="${escapeHtml(gkey)}" ${open ? "open" : ""}>
+            <summary class="call-group-summary">
+              <span class="call-group-title">${escapeHtml(group.title)}</span>
+              <span class="call-group-count">${escapeHtml(this._t("f_msgs_n", { n: group.calls.length }))}</span>
+              <span class="call-group-date">${latest}</span>
+            </summary>
+            ${renderVoicemailRows(group.calls, { ...opts, maxRows: Infinity })}
+          </details>`;
+      })
+      .join("")}</div>`;
   }
 
   // Anrufbeantworter Ein/Aus-Schalter (seit v1.1.0, EXPERIMENTELL - siehe
@@ -4278,7 +4318,7 @@ class FritzboxAnrufeCard extends HTMLElement {
       const messages = this._prepareVoicemails(this._voicemails());
       return (
         switches +
-        renderVoicemailRows(messages, {
+        this._renderVoicemailList(messages, {
           maxRows,
           showDeleteButton: !!this._config.show_delete_button,
           confirmDeleteId: this._confirmDeleteMessageId,
@@ -4300,7 +4340,7 @@ class FritzboxAnrufeCard extends HTMLElement {
 
     if (visibleSlots.length === 1) {
       const messages = this._prepareVoicemails(this._voicemailsForSlot(visibleSlots[0].n));
-      return switches + picker + renderVoicemailRows(messages, rowOpts);
+      return switches + picker + this._renderVoicemailList(messages, rowOpts);
     }
 
     const mode = this._voicemailDisplayMode(visibleSlots.length);
@@ -4315,7 +4355,7 @@ class FritzboxAnrufeCard extends HTMLElement {
         return `
           <div class="voicemail-section">
             <div class="voicemail-section-title">${escapeHtml(this._tamCustom(n) || `Anrufbeantworter ${n}`)}</div>
-            ${renderVoicemailRows(messages, rowOpts)}
+            ${this._renderVoicemailList(messages, rowOpts)}
           </div>
         `;
       });
@@ -4342,7 +4382,7 @@ class FritzboxAnrufeCard extends HTMLElement {
     return (
       switches +
       picker +
-      renderVoicemailRows(merged, {
+      this._renderVoicemailList(merged, {
         ...rowOpts,
         showTamLabel: true,
       })
@@ -4387,7 +4427,7 @@ class FritzboxAnrufeCard extends HTMLElement {
             <span class="voicemail-accordion-count">${messages.length}</span>
           </summary>
           <div class="voicemail-accordion-body">
-            ${renderVoicemailRows(messages, rowOpts)}
+            ${this._renderVoicemailList(messages, rowOpts)}
           </div>
         </details>
       `;
@@ -4475,11 +4515,7 @@ class FritzboxAnrufeCard extends HTMLElement {
   _renderSearchBar() {
     const cfg = this._config;
     if (!cfg.show_search && !cfg.show_grouping) return "";
-    if (
-      this._activeFilter === FILTER_STATS ||
-      this._activeFilter === FILTER_SETTINGS ||
-      this._activeFilter === FILTER_VOICEMAIL
-    ) {
+    if (this._activeFilter === FILTER_STATS || this._activeFilter === FILTER_SETTINGS) {
       return "";
     }
     const search = cfg.show_search
@@ -4518,6 +4554,7 @@ class FritzboxAnrufeCard extends HTMLElement {
     if (this.shouldShowTamSwitches()) tam.push("tam_switch");
     if (tab === FILTER_VOICEMAIL) {
       tam.push("tam_delete");
+      if (cfg.show_search || cfg.show_grouping) tam.push("tam_search_grouping");
       if (this._configuredTamSlots().some((s) => s.n > 1)) tam.push("multi_tam");
       return mswPlatz(...tam);
     }

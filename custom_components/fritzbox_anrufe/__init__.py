@@ -1,9 +1,11 @@
-# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 707d2ace365bcbe06080af316c4b6cd95e65985abe09e7808c3b7cad097b1ec4
+# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): cb112714569cbc63df3baa549d94afb17dc7593e790bc4c393eab10d51967fc7
 """The fritzbox_anrufe integration."""
 
+import asyncio
 from dataclasses import dataclass, field
 import logging
 from pathlib import Path
+import time
 
 import voluptuous as vol
 
@@ -25,6 +27,7 @@ from homeassistant.exceptions import (
 )
 from homeassistant.helpers import config_validation as cv, entity_registry as er
 from homeassistant.helpers.service import async_register_admin_service
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.loader import async_get_integration
 
 from .alarm import AlarmError
@@ -595,6 +598,50 @@ class FritzBoxRuntimeData:
 type FritzBoxCallMonitorConfigEntry = ConfigEntry[FritzBoxRuntimeData]
 
 
+async def _async_timed_refresh(label: str, coordinator: DataUpdateCoordinator) -> None:
+    """Einen ersten Abruf ausführen und die Dauer festhalten (Issue #11)."""
+    started = time.monotonic()
+    # async_refresh() statt async_config_entry_first_refresh() - eine
+    # FRITZ!Box, die einen Slot, eine Berechtigung oder eine Aktion nicht hat,
+    # lässt die betroffene Entität einfach "nicht verfügbar" (nie ein
+    # Setup-Fehler).
+    await coordinator.async_refresh()
+    elapsed = time.monotonic() - started
+    level = logging.WARNING if elapsed > 30 else logging.DEBUG
+    _LOGGER.log(level, "Erster Abruf %s: %.1f s", label, elapsed)
+
+
+async def _async_initial_refresh(runtime: "FritzBoxRuntimeData") -> None:
+    """Erste Datenabrufe im Hintergrund (seit v1.8.0, vorher im Setup blockierend).
+
+    Reihenfolge: Anrufbeantworter 1 zuerst - die Anrufliste gleicht ihre
+    Einträge mit dessen Nachrichten ab (siehe call_log.py:
+    ``_find_matching_tam_message``). Danach laufen alle übrigen Abrufe
+    gleichzeitig; im Dauerbetrieb tun die Coordinators das ohnehin.
+    """
+    started = time.monotonic()
+    tams = runtime.tam_coordinators
+    try:
+        await _async_timed_refresh("Anrufbeantworter 1", tams[0])
+        jobs = [
+            _async_timed_refresh(f"Anrufbeantworter {slot}", coordinator)
+            for slot, coordinator in enumerate(tams[1:], start=2)
+        ]
+        jobs.append(_async_timed_refresh("Anrufliste", runtime.call_log_coordinator))
+        if runtime.settings_coordinator is not None:
+            jobs.append(_async_timed_refresh("Einstellungen", runtime.settings_coordinator))
+        await asyncio.gather(*jobs)
+    except asyncio.CancelledError:
+        raise
+    except Exception:  # noqa: BLE001 - Hintergrundjob darf nie unbehandelt enden
+        _LOGGER.exception("Erster Datenabruf fehlgeschlagen")
+    # Erst nach dem ersten Datenabruf anmelden (Ausgangszustand der
+    # Benachrichtigungen hängt an den Daten).
+    if runtime.notifications is not None:
+        runtime.notifications.async_start()
+    _LOGGER.debug("Erster Datenabruf insgesamt: %.1f s", time.monotonic() - started)
+
+
 async def async_setup_entry(
     hass: HomeAssistant, config_entry: FritzBoxCallMonitorConfigEntry
 ) -> bool:
@@ -652,19 +699,15 @@ async def async_setup_entry(
     tam_coordinators: list[FritzTamCoordinator] = []
     for slot in range(tam_count):
         fritz_tam = FritzTam(fc=fritzbox_phonebook.fph.fc, index=TAM_INDICES[slot])
-        tam_coordinator = FritzTamCoordinator(
-            hass,
-            config_entry,
-            fritz_tam,
-            media_url_base=TAM_MEDIA_URL_BASES[slot],
-            tam_label=str(slot + 1),
+        tam_coordinators.append(
+            FritzTamCoordinator(
+                hass,
+                config_entry,
+                fritz_tam,
+                media_url_base=TAM_MEDIA_URL_BASES[slot],
+                tam_label=str(slot + 1),
+            )
         )
-        # async_refresh() statt async_config_entry_first_refresh() - eine
-        # FRITZ!Box, die einen bestimmten Slot gar nicht hat, blockiert
-        # damit niemals das Setup, der betroffene Sensor bleibt einfach
-        # dauerhaft "nicht verfügbar".
-        await tam_coordinator.async_refresh()
-        tam_coordinators.append(tam_coordinator)
 
     # Reuse the already-authenticated TR-064 connection opened for the
     # phonebook lookup instead of opening a second one just for the call list.
@@ -675,24 +718,18 @@ async def async_setup_entry(
     # Persistierte, erfolglose ausgehende Anrufe (seit v1.3.0b0) VOR dem ersten
     # Refresh laden, damit sie sofort in den "ausgehend"-Topf einfließen und
     # einen HA-Neustart überstehen - siehe call_log.py:async_load_synthetic().
+    # (Nur lokaler Speicher, dauert Millisekunden.)
     await call_log_coordinator.async_load_synthetic()
     await call_log_coordinator.async_setup_reverse_lookup(fritzbox_phonebook)
-    # Deliberately not using async_config_entry_first_refresh() here: a
-    # missing "Anrufliste" permission or disabled TR-064 on the FRITZ!Box
-    # account must not prevent the whole integration (incl. the working
-    # call-monitor sensor) from loading. The three history sensors simply
-    # stay "unavailable" until the coordinator can fetch data successfully.
-    await call_log_coordinator.async_refresh()
 
-    # Einstellungen-Coordinator (EXPERIMENTELL, seit v1.3.0b0) - darf das Setup
-    # nicht blockieren: async_refresh() (nicht async_config_entry_first_refresh),
-    # bei fehlender Berechtigung/nicht unterstützter Aktion bleibt der zugehörige
-    # Sensor schlicht "nicht verfügbar".
+    for tam_coordinator in tam_coordinators:
+        tam_coordinator.reverse_source = call_log_coordinator
+        tam_coordinator.phonebook = fritzbox_phonebook
+
     update_checker = UpdateChecker(hass)
     settings_coordinator = FritzSettingsCoordinator(
         hass, config_entry, fritzbox_phonebook, update_checker=update_checker
     )
-    await settings_coordinator.async_refresh()
 
     unique_id = f"{config_entry.data[SERIAL_NUMBER]}-{config_entry.data[CONF_PHONEBOOK]}"
     _async_reserve_entity_ids(hass, config_entry, unique_id, tam_count=tam_count)
@@ -709,10 +746,24 @@ async def async_setup_entry(
         update_checker=update_checker,
         notifications=notifications,
     )
+
+    # Seit v1.8.0: Die ersten Datenabrufe (Anrufbeantworter, Anrufliste,
+    # Einstellungen inkl. Versionsprüfung) blockieren den Start von Home
+    # Assistant NICHT mehr (Issue #11: ca. 237 s Startzeit). Bis die Daten da
+    # sind, stehen die Entitäten auf "nicht verfügbar" - wie bisher bei einem
+    # fehlgeschlagenen ersten Abruf.
+    for coordinator in (*tam_coordinators, call_log_coordinator, settings_coordinator):
+        coordinator.last_update_success = False
+
     await hass.config_entries.async_forward_entry_setups(config_entry, PLATFORMS)
     _async_register_services(hass)
-    # Erst nach dem ersten Datenabruf und dem Laden der Plattformen anmelden.
-    notifications.async_start()
+
+    # Wird beim Entladen des Eintrags automatisch abgebrochen.
+    config_entry.async_create_background_task(
+        hass,
+        _async_initial_refresh(config_entry.runtime_data),
+        name=f"{DOMAIN} erster Datenabruf",
+    )
 
     return True
 
