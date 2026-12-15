@@ -1,4 +1,4 @@
-// SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 2aebc6a71323cd1f66b878619c98b696e12cab601c012d457d66a3b0cbcba572
+// SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 037f7e4c52e48e9908a4053ac234f442bbb425a4861f9307e40508093baf4c3b
 /**
  * fritzbox-anrufe-card
  * ---------------------
@@ -797,7 +797,7 @@ function escapeHtml(value) {
 // v1.6.0 existierten (Anrufliste, Anrufbeantworter, Telefoniegeräte), sind noch
 // deutsch hartkodiert und werden schrittweise umgestellt - siehe README
 // "Bekannte Einschränkungen".
-const CARD_VERSION = "1.8.0";
+const CARD_VERSION = "1.8.1";
 
 const I18N = {
   de: {
@@ -2165,8 +2165,8 @@ const EXPERIMENTAL = [
   ["alarm_edit", "box", "1.6.0", "Weckruf bearbeiten", "Edit wake-up call", "Wekoproep bewerken"],
   ["forwarding", "box", "1.6.0", "Rufumleitungen", "Call forwarding", "Doorschakelen"],
   ["notification_center", "box", "1.6.1", "Notification Center", "Notification Center", "Notification Center"],
-  ["live_reverse_lookup", "calls", "1.8.0", "Rückwärtssuche beim Klingeln", "Reverse lookup while ringing", "Omgekeerd zoeken tijdens het bellen"],
-  ["tam_reverse_lookup", "tam", "1.8.0", "Rückwärtssuche bei Nachrichten", "Reverse lookup for messages", "Omgekeerd zoeken bij berichten"],
+  ["phonebook_match", "calls", "1.8.1", "Telefonbuch: andere Schreibweise der Nummer", "Phone book: other number format", "Telefoonboek: andere schrijfwijze van het nummer"],
+  ["tam_delete", "tam", "1.8.1", "Nachricht löschen", "Delete message", "Bericht wissen"],
   ["tam_search_grouping", "tam", "1.8.0", "Suche und Gruppierung bei Nachrichten", "Search and grouping for messages", "Zoeken en groeperen bij berichten"],
 ].map(([key, gruppe, since, de, en, nl]) => ({ key, gruppe, since, label: { de, en, nl } }));
 
@@ -4600,6 +4600,9 @@ class FritzboxAnrufeCard extends HTMLElement {
       console.error("fritzbox_anrufe: Löschen der Anrufbeantworter-Nachricht fehlgeschlagen", err);
       this._pendingDeletedMessageIds.delete(key);
       this._render();
+      // Seit v1.8.1: Grund sichtbar machen, statt dass die Nachricht stumm wieder auftaucht.
+      const msg = (err && (err.message || err.error || err.code)) || String(err);
+      this._toast(this._t("toast_error", { msg }), true);
     }
   }
 

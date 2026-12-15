@@ -1,4 +1,4 @@
-# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 9fc773d2e80b63ac998807b41fac2753126f6593c0faa10add5ff59f71b6f22d
+# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): d6704affa643c0a08618ed50ef43edf42fa56e9ca92d982b81371046efae2ae3
 """Coordinator + audio access for the FRITZ!Box answering machine (TAM).
 
 EXPERIMENTAL - see the module docstring in :mod:`.tam` for details on what
@@ -17,6 +17,7 @@ from requests.exceptions import ConnectionError as RequestsConnectionError, Requ
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .const import (
@@ -231,7 +232,23 @@ class FritzTamCoordinator(DataUpdateCoordinator[list[TamMessage]]):
         visible: the card's own optimistic UI (see the card's module
         docstring) reverts the row back into view if this raises.
         """
-        await self.hass.async_add_executor_job(self._fritz_tam.delete_message, message_id)
+        try:
+            await self.hass.async_add_executor_job(self._fritz_tam.delete_message, message_id)
+        except (FritzConnectionException, RequestsConnectionError) as ex:
+            # Seit v1.8.1 mit lesbarem Grund: Die Karte zeigt ihn als Meldung an
+            # (vorher blieb nur ein Eintrag im Browser-Protokoll, die Nachricht
+            # tauchte ohne Erklärung wieder auf).
+            _LOGGER.warning(
+                "Anrufbeantworter: Nachricht %s konnte nicht gelöscht werden (%s: %s)",
+                message_id,
+                type(ex).__name__,
+                ex,
+            )
+            raise HomeAssistantError(
+                f"Nachricht konnte nicht gelöscht werden: {ex}. "
+                "Das FRITZ!Box-Benutzerkonto braucht das Recht „Sprachnachrichten, "
+                "Faxnachrichten, FRITZ!App Fon und Anrufliste“ mit Schreibzugriff."
+            ) from ex
         await self.async_request_refresh()
 
     async def async_set_enabled(self, enabled: bool) -> None:

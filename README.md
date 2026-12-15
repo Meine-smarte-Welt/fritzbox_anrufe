@@ -33,6 +33,7 @@ mitgelieferte Dashboard-Karte.
 - [Einstellungen (Optionen)](#einstellungen-optionen)
 - [Neu in 1.6.0](#neu-in-version-160)
 - [Neu in 1.6.1](#neu-in-version-161)
+- [Neu in 1.8.1](#neu-in-version-181)
 - [Neu in 1.8.0](#neu-in-version-180)
 - [Neu in 1.7.1](#neu-in-version-171)
 - [Neu in 1.7.0](#neu-in-version-170)
@@ -711,6 +712,13 @@ Konfiguration blendet die Karte die Schalter dieses Bereichs aus und zeigt nur d
 | `fritzbox_anrufe.set_notification_type` | Meldungsart schalten (`nc_type`, `enabled`) |
 
 Beide nur für Administratoren, bei mehreren FRITZ!Boxen optional `entry_id`.
+
+## Neu in Version 1.8.1
+
+- **Geprüft (nicht mehr experimentell):** Rückwärtssuche beim Klingeln und Rückwärtssuche bei Anrufbeantworter-Nachrichten (Rückmeldungen „funktioniert“ zu 1.8.0, kein Fehler offen).
+- **Behoben (#10, Telefonbuch beim Klingeln):** Der Callmonitor meldet Nummern oft national (`071…`), das Telefonbuch enthält sie international (`+41 71…`) oder umgekehrt; ohne eingestellte Vorwahl fand `sensor.fritzbox_anrufe_live` dann keinen Namen. Jetzt gilt auch eine andere Schreibweise derselben Nummer als Treffer (`+`, `00`, führende `0`, Landesvorwahl von 1 bis 3 Ziffern; mindestens 6 Ziffern). Experimentell (`phonebook_match`). Ob das die Ursache in deinem Fall ist, ist offen: Steht der Kontakt in einem anderen Telefonbuch als dem eingestellten, hilft das nicht.
+- **Behoben (Nachricht löschen):** Schlägt das Löschen fehl, zeigt die Karte jetzt den Grund an und die Integration schreibt eine Zeile ins Protokoll („Nachricht … konnte nicht gelöscht werden“). Vorher kam die Nachricht ohne Erklärung zurück. Gemeldet wurde ein Fehler zu 1.7.0; die Ursache ließ sich ohne Protokoll nicht nachstellen. Deshalb ist `tam_delete` wieder experimentell. Mögliche Ursache: dem FRITZ!Box-Benutzerkonto fehlt das Recht „Sprachnachrichten, Faxnachrichten, FRITZ!App Fon und Anrufliste“ mit Schreibzugriff.
+- Nur gegen Testdaten geprüft, nicht an echter FRITZ!Box-Hardware.
 
 ## Neu in Version 1.8.0
 
@@ -1542,6 +1550,10 @@ die dortigen Maintainer den Fehler beheben.
 
 ## Versionshistorie
 
+- **1.8.1**: Rückwärtssuche beim Klingeln und bei Nachrichten geprüft. Neu
+  (experimentell): Telefonbuch-Treffer bei anderer Schreibweise der Nummer
+  (#10). Löschen von Nachrichten nennt bei Fehlern den Grund; `tam_delete`
+  wieder experimentell.
 - **1.8.0**: Start von Home Assistant nicht mehr verzögert (#11): erste
   Datenabrufe laufen im Hintergrund, Abrufe nach dem ersten Anrufbeantworter
   gleichzeitig; Warnung im Protokoll bei Abrufen über 30 Sekunden.
@@ -1951,16 +1963,16 @@ unterstützen technisch keine Kommentare und bleiben deshalb unverändert -
 ihre Hashes stehen stattdessen in der Tabelle unten (dort ganz normal über
 die komplette Datei, z. B. `sha256sum manifest.json`).
 
-| Datei | SHA256 (Version 1.8.0) |
+| Datei | SHA256 (Version 1.8.1) |
 | --- | --- |
 | `__init__.py` | `ffa1d955a2ed6c6ed973d5781fc2964ed92e434501fcc549741a6026322d783d` |
 | `alarm.py` | `2c6fe984763d42720ae006cbcf8f6be1816aaca95dfa47474c3bcb7d92c509af` |
-| `base.py` | `f359939d89d449fcbf931b6ff525e2c0ce581b8833833f13cca909c198c2ded1` |
+| `base.py` | `0257bfe728f771fc20e36d22f17ff3165e1cf3a99526a19ffac453302461dec1` |
 | `call_forwarding.py` | `7037441eef3dac7af983a0ff119bb7e02ad47c0d3da7ec85d358349d17dcebe2` |
 | `call_log.py` | `40ae914c57e44df31c7aeb91a2d445e08e3afc8c5a1f6e41435e0c3f1216493e` |
 | `call_stats.py` | `7aca0bbfcb5891bb24268d62d130353394a829f389f342931b7300b768a5e166` |
 | `config_flow.py` | `c34b9848950dfd94d2aca27addaa454603af2cdf44eac45db1fcdc9336eaa8a4` |
-| `const.py` | `e4043ca21197b8581c51fa9c4d29907519501f4166ed5981766dafc71cfb73c2` |
+| `const.py` | `891e1652cb152ae088215a1304484944616c41a986d896c48d97cec5004a5efb` |
 | `deflection.py` | `1e3c4fe6663cae9faa4fc2118e9a64facdf07a10a9eae9d3769791b63a042401` |
 | `http.py` | `203a814eef7cd7d7f7fb286b93fc78efb241c5d0e79eeb0d455a539b3059238f` |
 | `notification_bridge.py` | `b3c3892d34ff1b9f9abf84e29fb65baea069f31f15e69ea7afd7c95585908cb0` |
@@ -1973,10 +1985,10 @@ die komplette Datei, z. B. `sha256sum manifest.json`).
 | `tam.py` | `40e99bb075a287d4698c2cea9e3e991db588dbce3fa4a3e1d19ef9c0b9ed1572` |
 | `telephony.py` | `de1f7f4bf55c9baa597b80fb1c8dd201f3b2729d364d1f7c137e81f06479ee4f` |
 | `update_check.py` | `012fb39991a8d6075e742182ca1fba15e35f2d5db688a880871cd65a74114261` |
-| `voicemail.py` | `86a8853b877804989db771fb0070a366b514c506a9713ef9023bbc58ce1728bd` |
+| `voicemail.py` | `503d7f948b7b8323b94111de58b64baa4c400e79a0db02f2952c41fced503438` |
 | `services.yaml` | `6afd1ef10c2429001fa0d6fc939c140bfe4ca111f13579a62c6d1f2f7e4008e3` |
-| `www/fritzbox-anrufe-card.js` | `d093cf9005a84d4dad3abb0c3a5946a1c6ec1f2709e6a1b97b68d7d81568d2e0` |
-| `manifest.json` | `6e480cdb20e6bf4408aad18c0f857ef4f026b5c5083d9c62447d531eae06c18e` |
+| `www/fritzbox-anrufe-card.js` | `9cef87cfe7924f458d42953fa88e2cd86aae0d0ae7508c7e5215026c9942ef58` |
+| `manifest.json` | `aeb40fa8f84b929d9c13dfdbd57d0fa78fed5dc423f1b2c717df1f8a904d1715` |
 | `strings.json` | `9cf9011308534bfed7fa347238274da862465a114b5be33d197853f602cda5c6` |
 | `translations/de.json` | `3f416a2407542f9c614c2cdfaf64f8624b18029cce31ad22f6dabf61eb3e3918` |
 | `translations/en.json` | `9cf9011308534bfed7fa347238274da862465a114b5be33d197853f602cda5c6` |

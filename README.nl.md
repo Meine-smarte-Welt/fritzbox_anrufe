@@ -46,6 +46,13 @@ wekker, doorschakeling en gespreksstatistiek.
 
 *Instellingen → Apparaten & diensten → Integratie toevoegen → "FRITZ!Box Anrufe"*; vul host, gebruiker, wachtwoord en telefoonboek in. Opties (geschiedenisdiepte, spam, antwoordapparaten) vind je onder *Configureren*. De kaart wordt automatisch geregistreerd; in YAML-modus voeg je de resource handmatig toe.
 
+## Wat is nieuw in 1.8.1
+
+- **Gecontroleerd (niet meer experimenteel):** omgekeerd zoeken tijdens het bellen en omgekeerd zoeken bij berichten van het antwoordapparaat („werkt”-feedback bij 1.8.0, geen open fout).
+- **Opgelost (#10, telefoonboek tijdens het bellen):** de callmonitor meldt nummers vaak nationaal (`071…`), terwijl het telefoonboek ze internationaal bevat (`+41 71…`) of andersom; zonder ingesteld voorvoegsel vond `sensor.fritzbox_anrufe_live` dan geen naam. Een andere schrijfwijze van hetzelfde nummer geldt nu ook als treffer (`+`, `00`, voorloop-`0`, landcode van 1 tot 3 cijfers; minstens 6 cijfers). Experimenteel (`phonebook_match`). Of dit in jouw geval de oorzaak is, is open: staat het contact in een ander telefoonboek dan het ingestelde, dan helpt dit niet.
+- **Opgelost (bericht wissen):** mislukt het wissen, dan toont de kaart nu de reden en schrijft de integratie een regel in het logboek („bericht … kon niet worden gewist”). Eerder kwam het bericht zonder uitleg terug. Voor 1.7.0 is een fout gemeld; de oorzaak was zonder logboek niet na te bootsen. `tam_delete` is daarom weer experimenteel. Mogelijke oorzaak: de FRITZ!Box-gebruiker mist het recht „Spraakberichten, faxberichten, FRITZ!App Fon en oproeplijst” met schrijftoegang.
+- Alleen met testgegevens getest, niet op echte FRITZ!Box-hardware.
+
 ## Wat is nieuw in 1.8.0
 
 - **Opgelost (#11, Home Assistant startte ca. 4 minuten later op):** de eerste gegevensopvragingen (antwoordapparaat, oproeplijst, instellingen met versiecontrole) liepen bij het opstarten na elkaar en hielden Home Assistant op tot alles klaar was. Ze lopen nu op de achtergrond; na het eerste antwoordapparaat lopen de overige opvragingen tegelijk. De setup eindigt na het verbinden en het lezen van het telefoonboek.
@@ -203,16 +210,16 @@ Feedback en wensen: https://feedback.meinesmartewelt.de/ · Persoonlijke hulp: h
 
 Elk `.py`-, `.js`- en `.yaml`-bestand begint met een SHA256-commentaar over de inhoud vanaf regel 2 (`tail -n +2 bestand | sha256sum`). JSON-bestanden staan hier (`sha256sum bestand`):
 
-| Bestand | SHA256 (versie 1.8.0) |
+| Bestand | SHA256 (versie 1.8.1) |
 | --- | --- |
 | `__init__.py` | `ffa1d955a2ed6c6ed973d5781fc2964ed92e434501fcc549741a6026322d783d` |
 | `alarm.py` | `2c6fe984763d42720ae006cbcf8f6be1816aaca95dfa47474c3bcb7d92c509af` |
-| `base.py` | `f359939d89d449fcbf931b6ff525e2c0ce581b8833833f13cca909c198c2ded1` |
+| `base.py` | `0257bfe728f771fc20e36d22f17ff3165e1cf3a99526a19ffac453302461dec1` |
 | `call_forwarding.py` | `7037441eef3dac7af983a0ff119bb7e02ad47c0d3da7ec85d358349d17dcebe2` |
 | `call_log.py` | `40ae914c57e44df31c7aeb91a2d445e08e3afc8c5a1f6e41435e0c3f1216493e` |
 | `call_stats.py` | `7aca0bbfcb5891bb24268d62d130353394a829f389f342931b7300b768a5e166` |
 | `config_flow.py` | `c34b9848950dfd94d2aca27addaa454603af2cdf44eac45db1fcdc9336eaa8a4` |
-| `const.py` | `e4043ca21197b8581c51fa9c4d29907519501f4166ed5981766dafc71cfb73c2` |
+| `const.py` | `891e1652cb152ae088215a1304484944616c41a986d896c48d97cec5004a5efb` |
 | `deflection.py` | `1e3c4fe6663cae9faa4fc2118e9a64facdf07a10a9eae9d3769791b63a042401` |
 | `http.py` | `203a814eef7cd7d7f7fb286b93fc78efb241c5d0e79eeb0d455a539b3059238f` |
 | `notification_bridge.py` | `b3c3892d34ff1b9f9abf84e29fb65baea069f31f15e69ea7afd7c95585908cb0` |
@@ -225,10 +232,10 @@ Elk `.py`-, `.js`- en `.yaml`-bestand begint met een SHA256-commentaar over de i
 | `tam.py` | `40e99bb075a287d4698c2cea9e3e991db588dbce3fa4a3e1d19ef9c0b9ed1572` |
 | `telephony.py` | `de1f7f4bf55c9baa597b80fb1c8dd201f3b2729d364d1f7c137e81f06479ee4f` |
 | `update_check.py` | `012fb39991a8d6075e742182ca1fba15e35f2d5db688a880871cd65a74114261` |
-| `voicemail.py` | `86a8853b877804989db771fb0070a366b514c506a9713ef9023bbc58ce1728bd` |
+| `voicemail.py` | `503d7f948b7b8323b94111de58b64baa4c400e79a0db02f2952c41fced503438` |
 | `services.yaml` | `6afd1ef10c2429001fa0d6fc939c140bfe4ca111f13579a62c6d1f2f7e4008e3` |
-| `www/fritzbox-anrufe-card.js` | `d093cf9005a84d4dad3abb0c3a5946a1c6ec1f2709e6a1b97b68d7d81568d2e0` |
-| `manifest.json` | `6e480cdb20e6bf4408aad18c0f857ef4f026b5c5083d9c62447d531eae06c18e` |
+| `www/fritzbox-anrufe-card.js` | `9cef87cfe7924f458d42953fa88e2cd86aae0d0ae7508c7e5215026c9942ef58` |
+| `manifest.json` | `aeb40fa8f84b929d9c13dfdbd57d0fa78fed5dc423f1b2c717df1f8a904d1715` |
 | `strings.json` | `9cf9011308534bfed7fa347238274da862465a114b5be33d197853f602cda5c6` |
 | `translations/de.json` | `3f416a2407542f9c614c2cdfaf64f8624b18029cce31ad22f6dabf61eb3e3918` |
 | `translations/en.json` | `9cf9011308534bfed7fa347238274da862465a114b5be33d197853f602cda5c6` |

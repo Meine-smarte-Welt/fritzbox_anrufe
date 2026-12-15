@@ -1,4 +1,4 @@
-# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 8b263a8dd288006c4461a00b5d120548f1b1f7add1e3b7c9faa5f9fc1cd45986
+# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 33e77e63bd9574e8a66c7597f31b4f5e4f1c461103e38e0a655af8b9063a62df
 """Base class for fritzbox_anrufe entities."""
 
 from contextlib import suppress
@@ -38,6 +38,36 @@ class Contact:
 
 
 unknown_contact = Contact(UNKNOWN_NAME)
+
+# Mindestlänge der Ziffern ohne Landesvorwahl, damit kurze Nummern nie zufällig passen.
+_MIN_NATIONAL_DIGITS = 6
+
+
+def _split_number(number: str) -> tuple[str, str]:
+    """Nummer zerlegen: ("intl" | "national" | "other", Ziffern ohne Vorspann)."""
+    number = re.sub(REGEX_NUMBER, "", str(number))
+    if number.startswith("+"):
+        return "intl", number[1:]
+    if number.startswith("00"):
+        return "intl", number[2:]
+    if number.startswith("0"):
+        return "national", number[1:]
+    return "other", number
+
+
+def _same_number(kind_a: str, a: str, kind_b: str, b: str) -> bool:
+    """Gleiche Nummer in unterschiedlicher Schreibweise (siehe _match_format_variant)."""
+    if kind_a == kind_b:
+        return kind_a == "intl" and a == b
+    kinds = {kind_a: a, kind_b: b}
+    if set(kinds) != {"intl", "national"}:
+        return False
+    national, intl = kinds["national"], kinds["intl"]
+    return (
+        len(national) >= _MIN_NATIONAL_DIGITS
+        and intl.endswith(national)
+        and 1 <= len(intl) - len(national) <= 3
+    )
 
 
 class FritzBoxPhonebook:
@@ -106,6 +136,25 @@ class FritzBoxPhonebook:
             with suppress(KeyError):
                 return self.number_dict[prefix + number.lstrip("0")]
 
+        return self._match_format_variant(number)
+
+    def _match_format_variant(self, number: str) -> Contact:
+        """Telefonbuch-Treffer trotz anderer Schreibweise (EXPERIMENTELL, seit v1.8.1).
+
+        Der Callmonitor meldet Nummern oft national („0711234567“), das
+        Telefonbuch enthält sie international („+41711234567“) oder umgekehrt.
+        Ohne eingestellte Vorwahl fand der exakte Vergleich dann nichts. Hier
+        gilt als Treffer: gleiche Ziffern (+ / 00 gleichgesetzt) oder eine
+        nationale Nummer, die genau um eine Landesvorwahl (1 bis 3 Ziffern)
+        kürzer ist als die internationale.
+        """
+        kind, digits = _split_number(number)
+        if not digits or not getattr(self, "number_dict", None):
+            return unknown_contact
+        for stored, contact in self.number_dict.items():
+            stored_kind, stored_digits = _split_number(stored)
+            if _same_number(kind, digits, stored_kind, stored_digits):
+                return contact
         return unknown_contact
 
 
