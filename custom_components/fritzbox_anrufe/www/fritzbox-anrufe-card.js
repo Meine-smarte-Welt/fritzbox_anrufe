@@ -1,4 +1,4 @@
-// SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 037f7e4c52e48e9908a4053ac234f442bbb425a4861f9307e40508093baf4c3b
+// SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): e9794902569da483eefd4fae976c761381186a35d857f584c043002a60921517
 /**
  * fritzbox-anrufe-card
  * ---------------------
@@ -797,7 +797,7 @@ function escapeHtml(value) {
 // v1.6.0 existierten (Anrufliste, Anrufbeantworter, Telefoniegeräte), sind noch
 // deutsch hartkodiert und werden schrittweise umgestellt - siehe README
 // "Bekannte Einschränkungen".
-const CARD_VERSION = "1.8.1";
+const CARD_VERSION = "1.8.2";
 
 const I18N = {
   de: {
@@ -2158,7 +2158,6 @@ const MSW_GRUPPEN = {
   box: { de: "Einstellungen und FRITZ!Box", en: "Settings and FRITZ!Box", nl: "Instellingen en FRITZ!Box" },
 };
 const EXPERIMENTAL = [
-  ["delete_call_list", "calls", "1.7.0", "Anrufliste löschen (Aktion)", "Delete call list (action)", "Oproeplijst wissen (actie)"],
   ["tam_event", "tam", "1.1.0", "Ereignis bei neuer Nachricht", "New message event", "Gebeurtenis bij nieuw bericht"],
   ["numbers", "box", "1.6.0", "Rufnummern und interne Nummern", "Numbers and internal numbers", "Nummers en interne nummers"],
   ["alarm_toggle", "box", "1.6.0", "Weckruf ein/aus", "Wake-up call on/off", "Wekoproep aan/uit"],
@@ -2166,7 +2165,6 @@ const EXPERIMENTAL = [
   ["forwarding", "box", "1.6.0", "Rufumleitungen", "Call forwarding", "Doorschakelen"],
   ["notification_center", "box", "1.6.1", "Notification Center", "Notification Center", "Notification Center"],
   ["phonebook_match", "calls", "1.8.1", "Telefonbuch: andere Schreibweise der Nummer", "Phone book: other number format", "Telefoonboek: andere schrijfwijze van het nummer"],
-  ["tam_delete", "tam", "1.8.1", "Nachricht löschen", "Delete message", "Bericht wissen"],
   ["tam_search_grouping", "tam", "1.8.0", "Suche und Gruppierung bei Nachrichten", "Search and grouping for messages", "Zoeken en groeperen bij berichten"],
 ].map(([key, gruppe, since, de, en, nl]) => ({ key, gruppe, since, label: { de, en, nl } }));
 

@@ -548,7 +548,7 @@
     },
     "delete_call_list": {
       "name": "Gesprekkenlijst wissen",
-      "description": "Wist de volledige gesprekkenlijst op de FRITZ!Box (alle soorten). EXPERIMENTEEL: TR-064 heeft hiervoor geen actie, daarom wordt de webinterface van de FRITZ!Box gebruikt en het resultaat gecontroleerd door opnieuw te lezen. Niet ongedaan te maken. Alleen voor beheerders.",
+      "description": "Wist de volledige gesprekkenlijst op de FRITZ!Box (alle soorten). TR-064 heeft hiervoor geen actie, daarom wordt de webinterface van de FRITZ!Box gebruikt en het resultaat gecontroleerd door opnieuw te lezen. Niet ongedaan te maken. Alleen voor beheerders.",
       "fields": {
         "entry_id": {
           "name": "Vermelding",

@@ -46,6 +46,13 @@ wekker, doorschakeling en gespreksstatistiek.
 
 *Instellingen → Apparaten & diensten → Integratie toevoegen → "FRITZ!Box Anrufe"*; vul host, gebruiker, wachtwoord en telefoonboek in. Opties (geschiedenisdiepte, spam, antwoordapparaten) vind je onder *Configureren*. De kaart wordt automatisch geregistreerd; in YAML-modus voeg je de resource handmatig toe.
 
+## Wat is nieuw in 1.8.2
+
+- **Gecontroleerd (niet meer experimenteel):** gesprekkenlijst wissen (`delete_call_list`) en bericht wissen (`tam_delete`). „Werkt”-feedback bij 1.8.1 (gesprekkenlijst wissen 1×, bericht wissen 3×); de fout die voor 1.7.0 is gemeld, is in 1.8.1 opgelost en niet opnieuw gemeld.
+- Wekoproep aan/uit en wekoproep bewerken blijven experimenteel: de correcties uit 1.7.1 heeft nog niemand bevestigd.
+- Geen andere functionele wijziging. Issues en pull requests zijn voor deze versie niet beoordeeld.
+- Alleen met testgegevens getest, niet op echte FRITZ!Box-hardware (de feedback komt van gebruikers).
+
 ## Wat is nieuw in 1.8.1
 
 - **Gecontroleerd (niet meer experimenteel):** omgekeerd zoeken tijdens het bellen en omgekeerd zoeken bij berichten van het antwoordapparaat („werkt”-feedback bij 1.8.0, geen open fout).
@@ -87,11 +94,11 @@ Voor nummers die **niet** in het FRITZ!Box-telefoonboek staan kan de integratie 
 - **Weergave:** de naam staat in het attribuut `name` van de sensor, plus `reverse_lookup: true`; de kaart toont een klein vergrootglas. Alleen gesprekkenlijst, niet voor berichten op het antwoordapparaat.
 - **Privacy:** indien ingeschakeld verlaat het opgezochte nummer je netwerk en gaat naar de gekozen dienst. Nummers en namen komen niet in het log.
 
-### Gesprekkenlijst van de FRITZ!Box wissen (service, experimenteel)
+### Gesprekkenlijst van de FRITZ!Box wissen (service)
 
 `fritzbox_anrufe.delete_call_list` (alleen beheerders, optioneel `entry_id`) wist de **volledige** gesprekkenlijst van de box.
 
-- **Waarom niet `DeleteCallList`?** De officiële TR-064-beschrijving van `X_AVM-DE_OnTel` kent deze actie niet. De service stuurt daarom hetzelfde formulier als de knop *Telefonie → Gesprekkenlijst → Lijst wissen* in de webinterface. **Deze weg is experimenteel en niet op echte hardware bevestigd.**
+- **Waarom niet `DeleteCallList`?** De officiële TR-064-beschrijving van `X_AVM-DE_OnTel` kent deze actie niet. De service stuurt daarom hetzelfde formulier als de knop *Telefonie → Gesprekkenlijst → Lijst wissen* in de webinterface. **Sinds 1.8.2 als gecontroleerd beschouwd** („werkt”-feedback bij 1.8.1).
 - **Controle:** daarna wordt de lijst opnieuw gelezen; staan er nog items in, dan meldt de service een fout in plaats van succes.
 - **Geen typefilter:** de box wist altijd de hele lijst, daarom bewust geen `type`-parameter.
 - Ook de lokaal onthouden mislukte uitgaande gesprekken worden gewist. **Niet ongedaan te maken.**
@@ -191,7 +198,7 @@ Feedback en wensen: https://feedback.meinesmartewelt.de/ · Persoonlijke hulp: h
 
 ## Bekende beperkingen
 
-- **Nieuw in 1.7.0, niet op echte hardware/dienst getest:** het omgekeerd zoeken is alleen tegen gesimuleerde antwoorden getest (search.ch was vanuit de bouwomgeving niet bereikbaar); de kwaliteit van search.ch-resultaten is niet getest. `delete_call_list` gebruikt de webinterface van de box (geen TR-064), is experimenteel en wist altijd de hele lijst. Zoeken/groeperen/meervoudige selectie gelden niet voor berichten op het antwoordapparaat.
+- **Nieuw in 1.7.0, niet op echte hardware/dienst getest:** het omgekeerd zoeken is alleen tegen gesimuleerde antwoorden getest (search.ch was vanuit de bouwomgeving niet bereikbaar); de kwaliteit van search.ch-resultaten is niet getest. `delete_call_list` gebruikt de webinterface van de box (geen TR-064), is sinds 1.8.2 gecontroleerd en wist altijd de hele lijst. Zoeken/groeperen/meervoudige selectie gelden niet voor berichten op het antwoordapparaat.
 - **Nieuw in 1.6.1:** de Notification Center-koppeling is alleen getest tegen een gesimuleerde event-bus, niet tegen een echt Notification Center. `read_only` werkt voorlopig alleen op dit onderdeel van de kaart.
 - Nummers, wekker, doorschakeling, statistiek en updatecontrole zijn **niet op echte hardware getest**.
 - Wektijd/weekdagen worden via de webinterface van de box geschreven (ongedocumenteerde formuliervelden); terugleezen voorkomt stille mislukkingen.
@@ -210,16 +217,16 @@ Feedback en wensen: https://feedback.meinesmartewelt.de/ · Persoonlijke hulp: h
 
 Elk `.py`-, `.js`- en `.yaml`-bestand begint met een SHA256-commentaar over de inhoud vanaf regel 2 (`tail -n +2 bestand | sha256sum`). JSON-bestanden staan hier (`sha256sum bestand`):
 
-| Bestand | SHA256 (versie 1.8.1) |
+| Bestand | SHA256 (versie 1.8.2) |
 | --- | --- |
 | `__init__.py` | `ffa1d955a2ed6c6ed973d5781fc2964ed92e434501fcc549741a6026322d783d` |
 | `alarm.py` | `2c6fe984763d42720ae006cbcf8f6be1816aaca95dfa47474c3bcb7d92c509af` |
 | `base.py` | `0257bfe728f771fc20e36d22f17ff3165e1cf3a99526a19ffac453302461dec1` |
 | `call_forwarding.py` | `7037441eef3dac7af983a0ff119bb7e02ad47c0d3da7ec85d358349d17dcebe2` |
-| `call_log.py` | `40ae914c57e44df31c7aeb91a2d445e08e3afc8c5a1f6e41435e0c3f1216493e` |
+| `call_log.py` | `d5fbe78ae47289473b22bdca704ac859748e26c5dd224408adc2172c5917d98b` |
 | `call_stats.py` | `7aca0bbfcb5891bb24268d62d130353394a829f389f342931b7300b768a5e166` |
 | `config_flow.py` | `c34b9848950dfd94d2aca27addaa454603af2cdf44eac45db1fcdc9336eaa8a4` |
-| `const.py` | `891e1652cb152ae088215a1304484944616c41a986d896c48d97cec5004a5efb` |
+| `const.py` | `abd6c8be89f352cbb2bbf4c5eff1e26346941e52125928df88ff2f1ff2be4756` |
 | `deflection.py` | `1e3c4fe6663cae9faa4fc2118e9a64facdf07a10a9eae9d3769791b63a042401` |
 | `http.py` | `203a814eef7cd7d7f7fb286b93fc78efb241c5d0e79eeb0d455a539b3059238f` |
 | `notification_bridge.py` | `b3c3892d34ff1b9f9abf84e29fb65baea069f31f15e69ea7afd7c95585908cb0` |
@@ -234,10 +241,10 @@ Elk `.py`-, `.js`- en `.yaml`-bestand begint met een SHA256-commentaar over de i
 | `update_check.py` | `012fb39991a8d6075e742182ca1fba15e35f2d5db688a880871cd65a74114261` |
 | `voicemail.py` | `503d7f948b7b8323b94111de58b64baa4c400e79a0db02f2952c41fced503438` |
 | `services.yaml` | `6afd1ef10c2429001fa0d6fc939c140bfe4ca111f13579a62c6d1f2f7e4008e3` |
-| `www/fritzbox-anrufe-card.js` | `9cef87cfe7924f458d42953fa88e2cd86aae0d0ae7508c7e5215026c9942ef58` |
-| `manifest.json` | `aeb40fa8f84b929d9c13dfdbd57d0fa78fed5dc423f1b2c717df1f8a904d1715` |
-| `strings.json` | `9cf9011308534bfed7fa347238274da862465a114b5be33d197853f602cda5c6` |
-| `translations/de.json` | `3f416a2407542f9c614c2cdfaf64f8624b18029cce31ad22f6dabf61eb3e3918` |
-| `translations/en.json` | `9cf9011308534bfed7fa347238274da862465a114b5be33d197853f602cda5c6` |
-| `translations/nl.json` | `b099df6e83dc2a1d1c8485a138e7ccf3955be848e7d51b7a79d914fc0e8f6684` |
+| `www/fritzbox-anrufe-card.js` | `8a6a2f167a11073768b90949b60621c6be29aeafa9ccd70829ff5bf89e6711a1` |
+| `manifest.json` | `6b90a4acd1776d801a398cd0a2dbedca3b5a4191ab4b279946b04acd87b04a9b` |
+| `strings.json` | `aaf9e088bfe6bca9732c89011147202ec29ad07fd27efb8ec29b47398ab67c2d` |
+| `translations/de.json` | `4028d2b07117d35a00c07b1c2d3c98448d786c5fd18ef37c54bc9a7d2bb54595` |
+| `translations/en.json` | `aaf9e088bfe6bca9732c89011147202ec29ad07fd27efb8ec29b47398ab67c2d` |
+| `translations/nl.json` | `642e0ae5356e0fe55a352fab19550650fd5888f5a912d82599ef4d1f17b69823` |
 | `icons.json` | `a3a29c74750dffbd0bfc5f5a365c30a3c38777ba4a1291ebe55dfdfc27dd48ea` |

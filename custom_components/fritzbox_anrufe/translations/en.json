@@ -548,7 +548,7 @@
     },
     "delete_call_list": {
       "name": "Delete call list",
-      "description": "Deletes the complete call list on the FRITZ!Box (all call types). EXPERIMENTAL: TR-064 has no action for this, so the FRITZ!Box web interface is used and the result is verified by re-reading. There is no undo. Administrators only.",
+      "description": "Deletes the complete call list on the FRITZ!Box (all call types). TR-064 has no action for this, so the FRITZ!Box web interface is used and the result is verified by re-reading. There is no undo. Administrators only.",
       "fields": {
         "entry_id": {
           "name": "Entry",

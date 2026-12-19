@@ -1,4 +1,4 @@
-# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 1b4a8829751661e8cf1a616ff9829c45aa183a900e2f7c569dcb087563aea75b
+# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 0b8abaa2719b40bf57f2ec8b7a626bb5ce3d47d2b56638d088a94ce5ebd9f86c
 """Coordinator to poll the FRITZ!Box call list (incoming/outgoing/missed).
 
 Unlike the call monitor (TCP port 1012), which only streams live call
@@ -664,7 +664,7 @@ class FritzCallLogCoordinator(DataUpdateCoordinator[CallLogData]):
             self._synthetic_outgoing_calls = []
 
     async def async_delete_call_list(self, post_form) -> int:
-        """Anrufliste der FRITZ!Box löschen (EXPERIMENTELL, Web-Oberfläche).
+        """Anrufliste der FRITZ!Box löschen (geprüft seit v1.8.2, Web-Oberfläche).
 
         TR-064 bietet dafür KEINE Aktion (``DeleteCallList`` gibt es in
         ``X_AVM-DE_OnTel`` nicht). Es wird deshalb dasselbe Formular wie die
@@ -698,7 +698,7 @@ class FritzCallLogCoordinator(DataUpdateCoordinator[CallLogData]):
         if remaining:
             raise CallListDeleteError(
                 f"Die FRITZ!Box hat die Anrufliste nicht geleert ({remaining} Einträge übrig)."
-                " Der Löschweg ist experimentell, siehe README."
+                " Der Löschweg läuft über die Web-Oberfläche, siehe README."
             )
         return 0
 

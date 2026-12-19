@@ -45,6 +45,13 @@ forwarding and call statistics.
 
 *Settings → Devices & services → Add integration → "FRITZ!Box Anrufe"*, then enter host, user, password and the phone book. Options (history depth, spam, answering machines) are under *Configure*. The card is registered automatically; in YAML mode add the resource manually.
 
+## What is new in 1.8.2
+
+- **Verified (no longer experimental):** delete call list (`delete_call_list`) and delete message (`tam_delete`). “Works” feedback for 1.8.1 (delete call list 1×, delete message 3×); the error reported for 1.7.0 was fixed in 1.8.1 and has not been reported again.
+- Wake-up call on/off and edit wake-up call stay experimental: nobody has confirmed the corrections from 1.7.1 yet.
+- No other functional change. Issues and pull requests were not evaluated for this version.
+- Tested against test data only, not on real FRITZ!Box hardware (the feedback comes from users).
+
 ## What is new in 1.8.1
 
 - **Verified (no longer experimental):** reverse lookup while ringing and reverse lookup for answering machine messages (“works” feedback for 1.8.0, no open error).
@@ -86,11 +93,11 @@ For numbers that are **not** in the FRITZ!Box phone book the integration can loo
 - **Display:** the name is in the `name` attribute of the call-list sensor, plus `reverse_lookup: true`; the card shows a small magnifier next to it. Call list only, not answering-machine messages.
 - **Privacy:** when enabled, the looked-up number leaves your network and goes to the chosen service. Numbers and names are not written to the log.
 
-### Delete the FRITZ!Box call list (service, experimental)
+### Delete the FRITZ!Box call list (service)
 
 `fritzbox_anrufe.delete_call_list` (administrators only, optional `entry_id`) deletes the **complete** call list on the box.
 
-- **Why not `DeleteCallList`?** The official TR-064 description of `X_AVM-DE_OnTel` has no such action. The service therefore sends the same form as the button *Telephony → Call list → Delete list* in the web interface. **This path is experimental and not confirmed on real hardware.**
+- **Why not `DeleteCallList`?** The official TR-064 description of `X_AVM-DE_OnTel` has no such action. The service therefore sends the same form as the button *Telephony → Call list → Delete list* in the web interface. **Counted as verified since 1.8.2** (“works” feedback for 1.8.1).
 - **Check:** afterwards the call list is read again; if entries remain the service reports an error instead of success.
 - **No type filter:** the box always deletes the whole list, so there is deliberately no `type` parameter.
 - The locally remembered failed outgoing calls are cleared as well. **Cannot be undone.**
@@ -190,7 +197,7 @@ Feedback and wishes: https://feedback.meinesmartewelt.de/ · Individual help: ht
 
 ## Known limitations
 
-- **New in 1.7.0, not tested on real hardware/service:** the reverse lookup was only tested against simulated answers (search.ch was unreachable from the build environment); the quality of search.ch hits is untested. `delete_call_list` uses the box web interface (no TR-064), is experimental and always deletes the whole list. Search/grouping/multi-select do not apply to answering-machine messages.
+- **New in 1.7.0, not tested on real hardware/service:** the reverse lookup was only tested against simulated answers (search.ch was unreachable from the build environment); the quality of search.ch hits is untested. `delete_call_list` uses the box web interface (no TR-064), is verified since 1.8.2 and always deletes the whole list. Search/grouping/multi-select do not apply to answering-machine messages.
 - **New in 1.6.1:** the Notification Center connection was only tested against a simulated event bus, not a real Notification Center. `read_only` currently only affects this section of the card.
 - Phone numbers, alarm clock, forwarding, statistics and the update check are **not tested on real hardware**.
 - Alarm time/weekdays are written through the box web UI (undocumented form fields); read-back protects against silent failure.
@@ -209,16 +216,16 @@ Feedback and wishes: https://feedback.meinesmartewelt.de/ · Individual help: ht
 
 Every `.py`, `.js` and `.yaml` file starts with a SHA256 comment of its content from line 2 on (`tail -n +2 file | sha256sum`). JSON files are listed here (`sha256sum file`):
 
-| File | SHA256 (version 1.8.1) |
+| File | SHA256 (version 1.8.2) |
 | --- | --- |
 | `__init__.py` | `ffa1d955a2ed6c6ed973d5781fc2964ed92e434501fcc549741a6026322d783d` |
 | `alarm.py` | `2c6fe984763d42720ae006cbcf8f6be1816aaca95dfa47474c3bcb7d92c509af` |
 | `base.py` | `0257bfe728f771fc20e36d22f17ff3165e1cf3a99526a19ffac453302461dec1` |
 | `call_forwarding.py` | `7037441eef3dac7af983a0ff119bb7e02ad47c0d3da7ec85d358349d17dcebe2` |
-| `call_log.py` | `40ae914c57e44df31c7aeb91a2d445e08e3afc8c5a1f6e41435e0c3f1216493e` |
+| `call_log.py` | `d5fbe78ae47289473b22bdca704ac859748e26c5dd224408adc2172c5917d98b` |
 | `call_stats.py` | `7aca0bbfcb5891bb24268d62d130353394a829f389f342931b7300b768a5e166` |
 | `config_flow.py` | `c34b9848950dfd94d2aca27addaa454603af2cdf44eac45db1fcdc9336eaa8a4` |
-| `const.py` | `891e1652cb152ae088215a1304484944616c41a986d896c48d97cec5004a5efb` |
+| `const.py` | `abd6c8be89f352cbb2bbf4c5eff1e26346941e52125928df88ff2f1ff2be4756` |
 | `deflection.py` | `1e3c4fe6663cae9faa4fc2118e9a64facdf07a10a9eae9d3769791b63a042401` |
 | `http.py` | `203a814eef7cd7d7f7fb286b93fc78efb241c5d0e79eeb0d455a539b3059238f` |
 | `notification_bridge.py` | `b3c3892d34ff1b9f9abf84e29fb65baea069f31f15e69ea7afd7c95585908cb0` |
@@ -233,10 +240,10 @@ Every `.py`, `.js` and `.yaml` file starts with a SHA256 comment of its content 
 | `update_check.py` | `012fb39991a8d6075e742182ca1fba15e35f2d5db688a880871cd65a74114261` |
 | `voicemail.py` | `503d7f948b7b8323b94111de58b64baa4c400e79a0db02f2952c41fced503438` |
 | `services.yaml` | `6afd1ef10c2429001fa0d6fc939c140bfe4ca111f13579a62c6d1f2f7e4008e3` |
-| `www/fritzbox-anrufe-card.js` | `9cef87cfe7924f458d42953fa88e2cd86aae0d0ae7508c7e5215026c9942ef58` |
-| `manifest.json` | `aeb40fa8f84b929d9c13dfdbd57d0fa78fed5dc423f1b2c717df1f8a904d1715` |
-| `strings.json` | `9cf9011308534bfed7fa347238274da862465a114b5be33d197853f602cda5c6` |
-| `translations/de.json` | `3f416a2407542f9c614c2cdfaf64f8624b18029cce31ad22f6dabf61eb3e3918` |
-| `translations/en.json` | `9cf9011308534bfed7fa347238274da862465a114b5be33d197853f602cda5c6` |
-| `translations/nl.json` | `b099df6e83dc2a1d1c8485a138e7ccf3955be848e7d51b7a79d914fc0e8f6684` |
+| `www/fritzbox-anrufe-card.js` | `8a6a2f167a11073768b90949b60621c6be29aeafa9ccd70829ff5bf89e6711a1` |
+| `manifest.json` | `6b90a4acd1776d801a398cd0a2dbedca3b5a4191ab4b279946b04acd87b04a9b` |
+| `strings.json` | `aaf9e088bfe6bca9732c89011147202ec29ad07fd27efb8ec29b47398ab67c2d` |
+| `translations/de.json` | `4028d2b07117d35a00c07b1c2d3c98448d786c5fd18ef37c54bc9a7d2bb54595` |
+| `translations/en.json` | `aaf9e088bfe6bca9732c89011147202ec29ad07fd27efb8ec29b47398ab67c2d` |
+| `translations/nl.json` | `642e0ae5356e0fe55a352fab19550650fd5888f5a912d82599ef4d1f17b69823` |
 | `icons.json` | `a3a29c74750dffbd0bfc5f5a365c30a3c38777ba4a1291ebe55dfdfc27dd48ea` |

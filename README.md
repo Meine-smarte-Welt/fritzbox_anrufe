@@ -33,6 +33,7 @@ mitgelieferte Dashboard-Karte.
 - [Einstellungen (Optionen)](#einstellungen-optionen)
 - [Neu in 1.6.0](#neu-in-version-160)
 - [Neu in 1.6.1](#neu-in-version-161)
+- [Neu in 1.8.2](#neu-in-version-182)
 - [Neu in 1.8.1](#neu-in-version-181)
 - [Neu in 1.8.0](#neu-in-version-180)
 - [Neu in 1.7.1](#neu-in-version-171)
@@ -713,6 +714,13 @@ Konfiguration blendet die Karte die Schalter dieses Bereichs aus und zeigt nur d
 
 Beide nur für Administratoren, bei mehreren FRITZ!Boxen optional `entry_id`.
 
+## Neu in Version 1.8.2
+
+- **Geprüft (nicht mehr experimentell):** Anrufliste löschen (`delete_call_list`) und Nachricht löschen (`tam_delete`). Rückmeldungen „funktioniert“ zu 1.8.1 (Anrufliste löschen 1×, Nachricht löschen 3×); die Fehlermeldung zu 1.7.0 ist seit 1.8.1 behoben und wurde nicht erneut gemeldet.
+- Weckruf ein/aus und Weckruf bearbeiten bleiben experimentell: Die Korrekturen aus 1.7.1 hat noch niemand bestätigt.
+- Keine weitere Funktionsänderung. Issues und Pull Requests wurden für diese Version nicht ausgewertet.
+- Nur gegen Testdaten geprüft, nicht an echter FRITZ!Box-Hardware (die Rückmeldungen stammen von Anwendern).
+
 ## Neu in Version 1.8.1
 
 - **Geprüft (nicht mehr experimentell):** Rückwärtssuche beim Klingeln und Rückwärtssuche bei Anrufbeantworter-Nachrichten (Rückmeldungen „funktioniert“ zu 1.8.0, kein Fehler offen).
@@ -776,7 +784,7 @@ aufgebaut und es ändert sich nichts am bisherigen Verhalten.
 - **Datenschutz:** Bei aktivierter Funktion verlässt die abgefragte Rufnummer dein
   Netz und geht an den gewählten Dienst. Nummern und Namen werden nicht ins Log geschrieben.
 
-### Anrufliste der FRITZ!Box löschen (Service, experimentell)
+### Anrufliste der FRITZ!Box löschen (Service)
 
 `fritzbox_anrufe.delete_call_list` (nur Administratoren, optional `entry_id`) löscht die
 **komplette** Anrufliste der FRITZ!Box.
@@ -785,7 +793,7 @@ aufgebaut und es ändert sich nichts am bisherigen Verhalten.
   `X_AVM-DE_OnTel` gibt es dafür keine Aktion (dort z. B. `GetCallList`, aber kein
   Löschen der Anrufliste). Deshalb nutzt der Service dasselbe
   Formular wie die Schaltfläche *Telefonie → Anrufliste → Liste löschen* der
-  Web-Oberfläche. **Dieser Weg ist experimentell und nicht an echter Hardware bestätigt.**
+  Web-Oberfläche. **Seit 1.8.2 als geprüft geführt** (Rückmeldung „funktioniert“ zu 1.8.1).
 - **Prüfung:** Nach dem Löschen wird die Anrufliste neu gelesen. Sind noch Einträge
   da, meldet der Service einen Fehler statt Erfolg.
 - **Kein Typfilter:** Die FRITZ!Box löscht immer die ganze Liste; ein Filter nach
@@ -1344,7 +1352,7 @@ die dortigen Maintainer den Fehler beheben.
   Rückwärtssuche wurde nur gegen simulierte Antworten getestet (search.ch war
   aus der Entwicklungsumgebung nicht erreichbar); die Treffergüte von search.ch
   (Unschärfe der Suche) ist ungeprüft. Der Service `delete_call_list` nutzt die
-  Web-Oberfläche der FRITZ!Box (kein TR-064) und ist experimentell; er löscht
+  Web-Oberfläche der FRITZ!Box (kein TR-064) und ist seit 1.8.2 geprüft; er löscht
   immer die ganze Liste. Suche/Gruppierung/Mehrfachauswahl gelten nicht für
   Anrufbeantworter-Nachrichten.
 - **Neu in 1.6.1:** Die Notification-Center-Anbindung wurde nur
@@ -1550,6 +1558,8 @@ die dortigen Maintainer den Fehler beheben.
 
 ## Versionshistorie
 
+- **1.8.2**: `delete_call_list` und `tam_delete` geprüft (Rückmeldungen
+  „funktioniert“ zu 1.8.1), nicht mehr experimentell.
 - **1.8.1**: Rückwärtssuche beim Klingeln und bei Nachrichten geprüft. Neu
   (experimentell): Telefonbuch-Treffer bei anderer Schreibweise der Nummer
   (#10). Löschen von Nachrichten nennt bei Fehlern den Grund; `tam_delete`
@@ -1963,16 +1973,16 @@ unterstützen technisch keine Kommentare und bleiben deshalb unverändert -
 ihre Hashes stehen stattdessen in der Tabelle unten (dort ganz normal über
 die komplette Datei, z. B. `sha256sum manifest.json`).
 
-| Datei | SHA256 (Version 1.8.1) |
+| Datei | SHA256 (Version 1.8.2) |
 | --- | --- |
 | `__init__.py` | `ffa1d955a2ed6c6ed973d5781fc2964ed92e434501fcc549741a6026322d783d` |
 | `alarm.py` | `2c6fe984763d42720ae006cbcf8f6be1816aaca95dfa47474c3bcb7d92c509af` |
 | `base.py` | `0257bfe728f771fc20e36d22f17ff3165e1cf3a99526a19ffac453302461dec1` |
 | `call_forwarding.py` | `7037441eef3dac7af983a0ff119bb7e02ad47c0d3da7ec85d358349d17dcebe2` |
-| `call_log.py` | `40ae914c57e44df31c7aeb91a2d445e08e3afc8c5a1f6e41435e0c3f1216493e` |
+| `call_log.py` | `d5fbe78ae47289473b22bdca704ac859748e26c5dd224408adc2172c5917d98b` |
 | `call_stats.py` | `7aca0bbfcb5891bb24268d62d130353394a829f389f342931b7300b768a5e166` |
 | `config_flow.py` | `c34b9848950dfd94d2aca27addaa454603af2cdf44eac45db1fcdc9336eaa8a4` |
-| `const.py` | `891e1652cb152ae088215a1304484944616c41a986d896c48d97cec5004a5efb` |
+| `const.py` | `abd6c8be89f352cbb2bbf4c5eff1e26346941e52125928df88ff2f1ff2be4756` |
 | `deflection.py` | `1e3c4fe6663cae9faa4fc2118e9a64facdf07a10a9eae9d3769791b63a042401` |
 | `http.py` | `203a814eef7cd7d7f7fb286b93fc78efb241c5d0e79eeb0d455a539b3059238f` |
 | `notification_bridge.py` | `b3c3892d34ff1b9f9abf84e29fb65baea069f31f15e69ea7afd7c95585908cb0` |
@@ -1987,12 +1997,12 @@ die komplette Datei, z. B. `sha256sum manifest.json`).
 | `update_check.py` | `012fb39991a8d6075e742182ca1fba15e35f2d5db688a880871cd65a74114261` |
 | `voicemail.py` | `503d7f948b7b8323b94111de58b64baa4c400e79a0db02f2952c41fced503438` |
 | `services.yaml` | `6afd1ef10c2429001fa0d6fc939c140bfe4ca111f13579a62c6d1f2f7e4008e3` |
-| `www/fritzbox-anrufe-card.js` | `9cef87cfe7924f458d42953fa88e2cd86aae0d0ae7508c7e5215026c9942ef58` |
-| `manifest.json` | `aeb40fa8f84b929d9c13dfdbd57d0fa78fed5dc423f1b2c717df1f8a904d1715` |
-| `strings.json` | `9cf9011308534bfed7fa347238274da862465a114b5be33d197853f602cda5c6` |
-| `translations/de.json` | `3f416a2407542f9c614c2cdfaf64f8624b18029cce31ad22f6dabf61eb3e3918` |
-| `translations/en.json` | `9cf9011308534bfed7fa347238274da862465a114b5be33d197853f602cda5c6` |
-| `translations/nl.json` | `b099df6e83dc2a1d1c8485a138e7ccf3955be848e7d51b7a79d914fc0e8f6684` |
+| `www/fritzbox-anrufe-card.js` | `8a6a2f167a11073768b90949b60621c6be29aeafa9ccd70829ff5bf89e6711a1` |
+| `manifest.json` | `6b90a4acd1776d801a398cd0a2dbedca3b5a4191ab4b279946b04acd87b04a9b` |
+| `strings.json` | `aaf9e088bfe6bca9732c89011147202ec29ad07fd27efb8ec29b47398ab67c2d` |
+| `translations/de.json` | `4028d2b07117d35a00c07b1c2d3c98448d786c5fd18ef37c54bc9a7d2bb54595` |
+| `translations/en.json` | `aaf9e088bfe6bca9732c89011147202ec29ad07fd27efb8ec29b47398ab67c2d` |
+| `translations/nl.json` | `642e0ae5356e0fe55a352fab19550650fd5888f5a912d82599ef4d1f17b69823` |
 | `icons.json` | `a3a29c74750dffbd0bfc5f5a365c30a3c38777ba4a1291ebe55dfdfc27dd48ea` |
 
 Der Ordner `custom_components/fritzbox_anrufe/brand/` enthält die Logo-/

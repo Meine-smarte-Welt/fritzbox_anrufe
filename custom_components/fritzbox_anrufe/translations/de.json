@@ -548,7 +548,7 @@
     },
     "delete_call_list": {
       "name": "Anrufliste löschen",
-      "description": "Löscht die komplette Anrufliste der FRITZ!Box (alle Anrufarten). EXPERIMENTELL: TR-064 bietet dafür keine Aktion, deshalb wird die Web-Oberfläche der FRITZ!Box genutzt und das Ergebnis durch erneutes Lesen geprüft. Nicht rückgängig zu machen. Nur für Administratoren.",
+      "description": "Löscht die komplette Anrufliste der FRITZ!Box (alle Anrufarten). TR-064 bietet dafür keine Aktion, deshalb wird die Web-Oberfläche der FRITZ!Box genutzt und das Ergebnis durch erneutes Lesen geprüft. Nicht rückgängig zu machen. Nur für Administratoren.",
       "fields": {
         "entry_id": {
           "name": "Eintrag",

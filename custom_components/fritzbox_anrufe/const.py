@@ -1,4 +1,4 @@
-# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): f2823441ef16efbe05143c4f8b52ad0e8ebfeb4940885e1bc714868f8d16a926
+# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 940480a2200aa3fc6bad6d7d4e0ba5bb5e12689f04c54f5c470abed024af0821
 """Constants for the AVM Fritz!Box call monitor integration."""
 
 from collections.abc import Mapping
@@ -44,7 +44,7 @@ DOMAIN: Final = "fritzbox_anrufe"
 # Version dieser Integration (seit v1.6.0 hier zentral; manifest.json und
 # CARD_VERSION in der Karte werden beim Release identisch gesetzt) und
 # GitHub-Repository für die Versionsprüfung (update_check.py).
-VERSION: Final = "1.8.1"
+VERSION: Final = "1.8.2"
 GITHUB_REPO: Final = "Meine-smarte-Welt/fritzbox_anrufe"
 GITHUB_RELEASES_URL: Final = f"https://github.com/{GITHUB_REPO}/releases"
 MANUFACTURER: Final = "FRITZ!"
@@ -57,7 +57,6 @@ FEEDBACK_URL: Final = "https://feedback.meinesmartewelt.de/"
 # Noch nicht bestätigte Funktionen - schlüsselgleich mit EXPERIMENTAL in der Karte
 # und mit EXPERIMENTELL.md.
 EXPERIMENTAL_FEATURES: Final = (
-    "delete_call_list",
     "tam_event",
     "numbers",
     "alarm_toggle",
@@ -65,7 +64,6 @@ EXPERIMENTAL_FEATURES: Final = (
     "forwarding",
     "notification_center",
     "phonebook_match",
-    "tam_delete",
     "tam_search_grouping",
 )
 
